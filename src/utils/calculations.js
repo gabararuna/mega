@@ -147,10 +147,14 @@ export function formatBRL(value) {
   }).format(Math.abs(v));
 }
 
-/** Formata valor abreviado (M = milhões, K = milhares) */
+/** Formata valor abreviado (T = trilhões, B = bilhões, M = milhões, K = milhares) */
 export function formatBRLShort(value) {
   const v = Number(value);
   if (isNaN(v)) return 'R$ —';
+  if (Math.abs(v) >= 1_000_000_000_000)
+    return `R$ ${(v / 1_000_000_000_000).toFixed(1).replace('.', ',')}T`;
+  if (Math.abs(v) >= 1_000_000_000)
+    return `R$ ${(v / 1_000_000_000).toFixed(1).replace('.', ',')}B`;
   if (Math.abs(v) >= 1_000_000)
     return `R$ ${(v / 1_000_000).toFixed(1).replace('.', ',')}M`;
   if (Math.abs(v) >= 1_000)

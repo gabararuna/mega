@@ -79,18 +79,19 @@ const IR_OPTIONS = [
   { label: 'Fixo 20%',   value: 0.20,  desc: 'Alíquota dos 181-360 dias' },
 ];
 
-// Série 432:   Taxa Selic meta (% ao ano)          → converte para % mensal
-// Série 13522: IPCA acumulado 12 meses (% ao ano)  → converte para % mensal
+// Série 4390:  Selic acumulada no mês (% a.m. efetiva) → divide por 100
+// Série 13522: IPCA acumulado 12 meses (% ao ano)     → converte para % mensal
 async function fetchTaxasAtuais() {
   const [selicRes, ipcaRes] = await Promise.all([
-    fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json'),
+    fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.4390/dados/ultimos/1?formato=json'),
     fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.13522/dados/ultimos/1?formato=json'),
   ]);
   const [selicData, ipcaData] = await Promise.all([selicRes.json(), ipcaRes.json()]);
-  // API retorna taxa anual em %; convertemos para decimal mensal equivalente
+  // 4390 já retorna % mensal efetivo (ex: "1,1450" → /100 = 0,01145 = ~14,65% a.a.)
+  // 13522 retorna % acumulado anual; converte para equivalente mensal
   const anoParaMensal = (pctAno) => Math.pow(1 + pctAno / 100, 1 / 12) - 1;
   return {
-    selic: anoParaMensal(parseFloat(selicData[0].valor)),
+    selic: parseFloat(selicData[0].valor) / 100,
     ipca:  anoParaMensal(parseFloat(ipcaData[0].valor)),
   };
 }

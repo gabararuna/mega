@@ -223,6 +223,7 @@ function TabelaMensal({ yearSummaries, rowsByYear }) {
           <table className="w-full text-left border-collapse whitespace-nowrap">
             <thead className="sticky top-0 z-10" style={{ background: 'rgba(0,0,0,0.95)' }}>
               <tr className="border-b border-white/10 text-white/50 text-[10px] uppercase tracking-wider">
+                <th className="py-3 px-2 font-medium">Ano</th>
                 <th className="py-3 px-2 font-medium">Mês</th>
                 <th className="py-3 px-2 font-medium text-right">Saldo Investido</th>
                 <th className="py-3 px-2 font-medium text-right">Rendimento Bruto</th>
@@ -237,39 +238,34 @@ function TabelaMensal({ yearSummaries, rowsByYear }) {
             <tbody className="text-sm text-white/80">
               {yearSummaries.map(summary => {
                 const meses = rowsByYear[summary.ano] || [];
-                return [
-                  <tr key={`sep-${summary.ano}`}>
-                    <td colSpan={9} className="px-2 pt-3 pb-1">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="text-xs font-semibold px-2 py-0.5 rounded-md"
-                          style={{ background: 'rgba(0,191,165,0.1)', color: '#00BFA5' }}
-                        >
-                          Ano {summary.ano}
-                        </span>
-                        <div className="flex-1 h-px" style={{ background: 'rgba(0,191,165,0.08)' }} />
-                      </div>
-                    </td>
-                  </tr>,
-                  ...meses.map(r => (
-                    <tr
-                      key={`${summary.ano}-${r.mes}`}
-                      className="border-b border-white/5 hover:bg-white/5 transition-colors"
-                    >
-                      <td className="py-2 px-2 text-white/25 text-xs">{r.mes}</td>
-                      <td className="py-2 px-2 text-right">{formatBRL(r.saldoInvestimentos)}</td>
-                      <td className="py-2 px-2 text-right" style={{ color: 'rgba(0,191,165,0.7)' }}>+{formatBRL(r.rendimentoBruto)}</td>
-                      <td className="py-2 px-2 text-right" style={{ color: 'rgba(255,100,100,0.7)' }}>-{formatBRL(r.imposto)}</td>
-                      <td className="py-2 px-2 text-right text-white/20">{formatBRL(r.reposicaoInflacao)}</td>
-                      <td className="py-2 px-2 text-right text-white/20">{formatBRL(r.rendimentoLiquido)}</td>
-                      <td className="py-2 px-2 text-right" style={{ color: 'rgba(255,100,100,0.7)' }}>-{formatBRL(r.custoMensal)}</td>
-                      <td className="py-2 px-2 text-right" style={{ color: r.compras > 0 ? 'rgba(255,100,100,0.7)' : 'rgba(255,255,255,0.15)' }}>
-                        {r.compras > 0 ? `-${formatBRL(r.compras)}` : '—'}
+                return meses.map((r, i) => (
+                  <tr
+                    key={`${summary.ano}-${r.mes}`}
+                    className="border-b border-white/5 hover:bg-white/5 transition-colors"
+                  >
+                    {/* Ano: exibe apenas na primeira linha do grupo */}
+                    {i === 0 ? (
+                      <td
+                        className="py-2 px-2 text-xs font-semibold align-top pt-3"
+                        rowSpan={meses.length}
+                        style={{ color: '#00BFA5' }}
+                      >
+                        {summary.ano}
                       </td>
-                      <td className="py-2 px-2 text-right font-semibold" style={{ color: '#00BFA5' }}>{formatBRL(r.patrimonioTotal)}</td>
-                    </tr>
-                  )),
-                ];
+                    ) : null}
+                    <td className="py-2 px-2 text-white/25 text-xs">{r.mes}</td>
+                    <td className="py-2 px-2 text-right">{formatBRL(r.saldoInvestimentos)}</td>
+                    <td className="py-2 px-2 text-right" style={{ color: 'rgba(0,191,165,0.7)' }}>+{formatBRL(r.rendimentoBruto)}</td>
+                    <td className="py-2 px-2 text-right" style={{ color: 'rgba(255,100,100,0.7)' }}>-{formatBRL(r.imposto)}</td>
+                    <td className="py-2 px-2 text-right text-white/20">{formatBRL(r.reposicaoInflacao)}</td>
+                    <td className="py-2 px-2 text-right text-white/20">{formatBRL(r.rendimentoLiquido)}</td>
+                    <td className="py-2 px-2 text-right" style={{ color: 'rgba(255,100,100,0.7)' }}>-{formatBRL(r.custoMensal)}</td>
+                    <td className="py-2 px-2 text-right" style={{ color: r.compras > 0 ? 'rgba(255,100,100,0.7)' : 'rgba(255,255,255,0.15)' }}>
+                      {r.compras > 0 ? `-${formatBRL(r.compras)}` : '—'}
+                    </td>
+                    <td className="py-2 px-2 text-right font-semibold" style={{ color: '#00BFA5' }}>{formatBRL(r.patrimonioTotal)}</td>
+                  </tr>
+                ));
               })}
             </tbody>
           </table>
@@ -280,6 +276,8 @@ function TabelaMensal({ yearSummaries, rowsByYear }) {
 }
 
 const PERIODOS = [
+  { label: '1 ano',  value: 12  },
+  { label: '3 anos',  value: 36  },
   { label: '5 anos',  value: 60  },
   { label: '10 anos', value: 120 },
   { label: '20 anos', value: 240 },
