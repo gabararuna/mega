@@ -45,19 +45,19 @@ export default function Step1Premio({ data, onNext, onBack }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6 pt-24 pb-12">
+    <div className="min-h-screen flex flex-col items-center justify-start md:justify-center px-5 md:px-6 pt-20 md:pt-24 pb-8 md:pb-12">
       <div className="w-full max-w-lg mx-auto">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="mb-10"
+          className="mb-6 md:mb-10"
         >
-          <p className="text-xs font-medium tracking-widest uppercase text-white/25 mb-3">
+          <p className="text-xs font-medium tracking-widest uppercase text-white/25 mb-2 md:mb-3">
             Passo 1 de 5
           </p>
-          <h2 className="text-3xl md:text-4xl font-light text-white mb-3 leading-tight">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-light text-white mb-2 md:mb-3 leading-tight">
             Qual o valor do <span className="shimmer-teal font-semibold">prêmio</span>?
           </h2>
           <p className="text-sm font-light text-white/35 leading-relaxed">
@@ -71,10 +71,10 @@ export default function Step1Premio({ data, onNext, onBack }) {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.1 }}
-          className="mb-6"
+          className="mb-4 md:mb-6"
         >
           <div
-            className="flex items-center gap-4 rounded-2xl p-5"
+            className="flex items-center gap-3 md:gap-4 rounded-2xl p-4 md:p-5"
             style={{
               background: isValid
                 ? 'rgba(0,191,165,0.05)'
@@ -84,7 +84,7 @@ export default function Step1Premio({ data, onNext, onBack }) {
             }}
           >
             <div
-              className="flex items-center justify-center w-10 h-10 rounded-xl shrink-0"
+              className="flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-xl shrink-0"
               style={{
                 background: isValid
                   ? 'rgba(0,191,165,0.15)'
@@ -106,7 +106,7 @@ export default function Step1Premio({ data, onNext, onBack }) {
               value={inputValue}
               onChange={handleChange}
               autoFocus
-              className="flex-1 bg-transparent text-2xl md:text-3xl font-light text-white outline-none placeholder-white/15"
+              className="flex-1 min-w-0 bg-transparent text-2xl md:text-3xl font-light text-white outline-none placeholder-white/15"
               style={{ letterSpacing: '-0.02em' }}
             />
             {isValid && (
@@ -118,15 +118,6 @@ export default function Step1Premio({ data, onNext, onBack }) {
               />
             )}
           </div>
-
-          {isValid && (
-            <motion.p
-              initial={{ opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="text-xs text-white/30 mt-2 ml-1 font-light"
-            >
-            </motion.p>
-          )}
         </motion.div>
 
         {/* Quick values */}
@@ -134,14 +125,14 @@ export default function Step1Premio({ data, onNext, onBack }) {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.2 }}
-          className="mb-8"
+          className="mb-5 md:mb-8"
         >
           <div className="flex flex-wrap gap-2">
             {QUICK_VALUES.map((qv) => (
               <button
                 key={qv.value}
                 onClick={() => handleQuick(qv.value)}
-                className="px-4 py-2 rounded-full text-xs font-medium transition-all duration-300"
+                className="px-3 md:px-4 py-2 rounded-full text-xs font-medium transition-all duration-300"
                 style={{
                   background:
                     premio === qv.value
@@ -166,7 +157,7 @@ export default function Step1Premio({ data, onNext, onBack }) {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.3 }}
-          className="mb-10 flex gap-3 p-4 rounded-xl"
+          className="mb-6 md:mb-10 flex gap-3 p-3 md:p-4 rounded-xl"
           style={{
             background: 'rgba(255,255,255,0.02)',
             border: '1px solid rgba(255,255,255,0.06)',

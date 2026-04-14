@@ -279,9 +279,23 @@ function TabelaMensal({ yearSummaries, rowsByYear }) {
   );
 }
 
+const PERIODOS = [
+  { label: '5 anos',  value: 60  },
+  { label: '10 anos', value: 120 },
+  { label: '20 anos', value: 240 },
+  { label: '30 anos', value: 360 },
+  { label: '40 anos', value: 480 },
+  { label: '60 anos', value: 720 },
+];
+
 // ─── Componente principal ─────────────────────────────────────────────────────
 export default function Step5Projecao({ data, onBack, onReset }) {
-  const rows         = useMemo(() => calculateProjection(data), [data]);
+  const [totalMeses, setTotalMeses] = useState(data.totalMeses ?? 360);
+
+  // Dados efetivos: substitui totalMeses pelo estado local
+  const effectiveData = useMemo(() => ({ ...data, totalMeses }), [data, totalMeses]);
+
+  const rows         = useMemo(() => calculateProjection(effectiveData), [effectiveData]);
   const yearSummaries = useMemo(() => getYearSummaries(rows), [rows]);
 
   const rowsByYear = useMemo(() => {
@@ -295,20 +309,20 @@ export default function Step5Projecao({ data, onBack, onReset }) {
 
   // Cenário sem investimento: gasto linear mês a mês
   const semInvestimento = useMemo(() => {
-    const compras  = data.compras || [];
-    const totalAnos = Math.ceil((data.totalMeses || 360) / 12);
-    let saldo = data.premio;
+    const compras  = effectiveData.compras || [];
+    const totalAnos = Math.ceil(totalMeses / 12);
+    let saldo = effectiveData.premio;
     const years = [];
     for (let ano = 1; ano <= totalAnos; ano++) {
       for (let m = 1; m <= 12; m++) {
         const mes = (ano - 1) * 12 + m;
         const comprasMes = compras.filter(c => c.mes === mes).reduce((s, c) => s + c.valor, 0);
-        saldo = Math.max(0, saldo - data.custoMensal - comprasMes);
+        saldo = Math.max(0, saldo - effectiveData.custoMensal - comprasMes);
       }
       years.push({ ano, saldo });
     }
     return years;
-  }, [data]);
+  }, [effectiveData, totalMeses]);
 
   if (!rows || rows.length === 0) {
     return (
@@ -319,11 +333,11 @@ export default function Step5Projecao({ data, onBack, onReset }) {
   }
 
   const anoFinal      = yearSummaries[yearSummaries.length - 1];
-  const crescimentoFinal = anoFinal ? (anoFinal.patrimonioFinal / data.premio) - 1 : 0;
+  const crescimentoFinal = anoFinal ? (anoFinal.patrimonioFinal / effectiveData.premio) - 1 : 0;
   const poderCompraHoje  = anoFinal
-    ? anoFinal.patrimonioFinal / Math.pow(1 + data.taxaInflacao, data.totalMeses || 360)
+    ? anoFinal.patrimonioFinal / Math.pow(1 + effectiveData.taxaInflacao, totalMeses)
     : 0;
-  const totalAnos = Math.round((data.totalMeses || 360) / 12);
+  const totalAnos = Math.round(totalMeses / 12);
 
   return (
     <div className="min-h-screen px-4 md:px-6 pt-24 pb-16">
@@ -343,11 +357,35 @@ export default function Step5Projecao({ data, onBack, onReset }) {
           </h2>
         </motion.div>
 
+        {/* Período de projeção */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.08 }}
+          className="flex flex-wrap items-center gap-2 mb-5"
+        >
+          <span className="text-xs text-white/25 font-light mr-1">Período:</span>
+          {PERIODOS.map(p => (
+            <button
+              key={p.value}
+              onClick={() => setTotalMeses(p.value)}
+              className="px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-300"
+              style={{
+                background: totalMeses === p.value ? 'rgba(0,191,165,0.14)' : 'rgba(255,255,255,0.04)',
+                border: `1px solid ${totalMeses === p.value ? 'rgba(0,191,165,0.35)' : 'rgba(255,255,255,0.07)'}`,
+                color: totalMeses === p.value ? '#00BFA5' : 'rgba(255,255,255,0.4)',
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
+        </motion.div>
+
         {/* KPI cards — 3 cartões */}
         <div className="grid grid-cols-3 gap-2.5 mb-5">
           <KPICard
             label="Prêmio Ganho"
-            value={formatBRLShort(data.premio)}
+            value={formatBRLShort(effectiveData.premio)}
             delay={0.05}
           />
           <KPICard
@@ -375,7 +413,7 @@ export default function Step5Projecao({ data, onBack, onReset }) {
               <p className="text-xs text-white/25 font-light mb-0.5">Evolução do Poder de Compra</p>
             </div>
           </div>
-          <PatrimonioChart yearSummaries={yearSummaries} semInvestimento={semInvestimento} taxaInflacao={data.taxaInflacao} />
+          <PatrimonioChart yearSummaries={yearSummaries} semInvestimento={semInvestimento} taxaInflacao={effectiveData.taxaInflacao} />
         </motion.div>
 
         {/* Tabela paginada */}

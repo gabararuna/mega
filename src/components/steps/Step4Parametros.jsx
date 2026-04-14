@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, ArrowLeft, ChevronDown, ChevronUp, Info } from 'lucide-react';
+import { ArrowRight, ArrowLeft, ChevronDown, ChevronUp, Info, RefreshCw } from 'lucide-react';
 import { formatPercent } from '../../utils/calculations';
 
 // ─── Presets históricos SELIC e IPCA (médias aproximadas) ────────────────────
@@ -26,15 +26,6 @@ const PRESETS = [
     selic: 0.007207,  // ~9,0% a.a. média 2015-2024
     ipca:  0.004555,  // ~5,6% a.a. média 2015-2024
   },
-];
-
-const PERIODOS = [
-  { label: '5 anos',  value: 60  },
-  { label: '10 anos', value: 120 },
-  { label: '20 anos', value: 240 },
-  { label: '30 anos', value: 360 },
-  { label: '40 anos', value: 480 },
-  { label: '60 anos', value: 720 },
 ];
 
 // ─── Slider ────────────────────────────────────────────────────────────────────
@@ -88,21 +79,74 @@ const IR_OPTIONS = [
   { label: 'Fixo 20%',   value: 0.20,  desc: 'Alíquota dos 181-360 dias' },
 ];
 
+async function fetchTaxasAtuais() {
+  const [selicRes, ipcaRes] = await Promise.all([
+    fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.4390/dados/ultimos/1?formato=json'),
+    fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados/ultimos/1?formato=json'),
+  ]);
+  const [selicData, ipcaData] = await Promise.all([selicRes.json(), ipcaRes.json()]);
+  return {
+    selic: parseFloat(selicData[0].valor) / 100,
+    ipca:  parseFloat(ipcaData[0].valor) / 100,
+  };
+}
+
 export default function Step4Parametros({ data, onNext, onBack }) {
   const [taxaRendimento, setTaxaRendimento] = useState(data.taxaRendimento);
   const [taxaInflacao,   setTaxaInflacao]   = useState(data.taxaInflacao);
   const [irFixo,         setIrFixo]         = useState(data.irFixo);
-  const [totalMeses,     setTotalMeses]      = useState(data.totalMeses ?? 360);
   const [showAdvanced,   setShowAdvanced]   = useState(false);
+  const [atualSelic,     setAtualSelic]     = useState(null);
+  const [atualIpca,      setAtualIpca]      = useState(null);
+  const [loadingAtual,   setLoadingAtual]   = useState(false);
+
+  // Busca as taxas vigentes ao montar o componente e aplica como padrão
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingAtual(true);
+    fetchTaxasAtuais()
+      .then(({ selic, ipca }) => {
+        if (cancelled) return;
+        setAtualSelic(selic);
+        setAtualIpca(ipca);
+        setTaxaRendimento(selic);
+        setTaxaInflacao(ipca);
+      })
+      .catch(() => {/* silencia: mantém os valores padrão já no state */})
+      .finally(() => { if (!cancelled) setLoadingAtual(false); });
+    return () => { cancelled = true; };
+  }, []);
 
   const handleNext = () => {
-    onNext({ taxaRendimento, taxaInflacao, irFixo, totalMeses });
+    onNext({ taxaRendimento, taxaInflacao, irFixo });
   };
 
   const aplicarPreset = (preset) => {
     setTaxaRendimento(preset.selic);
     setTaxaInflacao(preset.ipca);
   };
+
+  const aplicarAtual = () => {
+    if (atualSelic !== null && atualIpca !== null) {
+      setTaxaRendimento(atualSelic);
+      setTaxaInflacao(atualIpca);
+      return;
+    }
+    setLoadingAtual(true);
+    fetchTaxasAtuais()
+      .then(({ selic, ipca }) => {
+        setAtualSelic(selic);
+        setAtualIpca(ipca);
+        setTaxaRendimento(selic);
+        setTaxaInflacao(ipca);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingAtual(false));
+  };
+
+  const isAtualAtivo = atualSelic !== null && atualIpca !== null
+    && Math.abs(taxaRendimento - atualSelic) < 0.00005
+    && Math.abs(taxaInflacao   - atualIpca)  < 0.00005;
 
   const anoRendimento = Math.pow(1 + taxaRendimento, 12) - 1;
   const anoInflacao   = Math.pow(1 + taxaInflacao,   12) - 1;
@@ -127,33 +171,6 @@ export default function Step4Parametros({ data, onNext, onBack }) {
             Ajuste as taxas de rendimento e inflação. Os valores padrão refletem
             o cenário brasileiro atual.
           </p>
-        </motion.div>
-
-        {/* Período de análise */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.06 }}
-          className="p-5 rounded-2xl mb-4"
-          style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}
-        >
-          <p className="text-sm font-medium text-white/70 mb-3">Período da Projeção</p>
-          <div className="flex flex-wrap gap-2">
-            {PERIODOS.map(p => (
-              <button
-                key={p.value}
-                onClick={() => setTotalMeses(p.value)}
-                className="px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-300"
-                style={{
-                  background: totalMeses === p.value ? 'rgba(0,191,165,0.14)' : 'rgba(255,255,255,0.04)',
-                  border: `1px solid ${totalMeses === p.value ? 'rgba(0,191,165,0.35)' : 'rgba(255,255,255,0.07)'}`,
-                  color: totalMeses === p.value ? '#00BFA5' : 'rgba(255,255,255,0.4)',
-                }}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
         </motion.div>
 
         {/* Taxas: sliders + presets */}
@@ -185,9 +202,29 @@ export default function Step4Parametros({ data, onNext, onBack }) {
             format={v => formatPercent(v)}
           />
 
-          {/* Presets históricos */}
+          {/* Presets: Atual + históricos */}
           <div className="mt-1">
             <div className="flex flex-wrap gap-2">
+              {/* Botão Atual */}
+              <button
+                onClick={aplicarAtual}
+                disabled={loadingAtual}
+                className="px-3 py-1.5 rounded-full text-xs font-light transition-all duration-300 flex items-center gap-1.5"
+                style={{
+                  background: isAtualAtivo ? 'rgba(0,191,165,0.12)' : 'rgba(255,255,255,0.04)',
+                  border: `1px solid ${isAtualAtivo ? 'rgba(0,191,165,0.3)' : 'rgba(255,255,255,0.07)'}`,
+                  color: isAtualAtivo ? '#00BFA5' : 'rgba(255,255,255,0.4)',
+                  opacity: loadingAtual ? 0.5 : 1,
+                }}
+              >
+                {loadingAtual
+                  ? <RefreshCw size={10} className="animate-spin" />
+                  : <RefreshCw size={10} />
+                }
+                Atual
+              </button>
+
+              {/* Presets históricos */}
               {PRESETS.map(preset => (
                 <button
                   key={preset.label}
@@ -219,7 +256,7 @@ export default function Step4Parametros({ data, onNext, onBack }) {
               ))}
             </div>
             <p className="text-xs text-white/15 font-light mt-2 leading-relaxed">
-              Aplica SELIC e IPCA médios do período selecionado.
+              "Atual" busca SELIC e IPCA vigentes em tempo real (BCB). As médias são períodos históricos.
             </p>
           </div>
         </motion.div>

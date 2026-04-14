@@ -202,8 +202,12 @@ export default function Step3Aquisicoes({ data, onNext, onBack }) {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.12 }}
-          className="mb-4 space-y-1.5"
+          className="mb-4"
         >
+          <div
+            className="space-y-1.5 pr-1"
+            style={{ maxHeight: '320px', overflowY: 'auto' }}
+          >
           <AnimatePresence>
             {compras.map(c => (
               <motion.div
@@ -256,6 +260,7 @@ export default function Step3Aquisicoes({ data, onNext, onBack }) {
               <p className="text-xs text-white/20 font-light">Nenhuma compra adicionada</p>
             </div>
           )}
+          </div>
         </motion.div>
 
         {/* Formulário de nova compra */}
