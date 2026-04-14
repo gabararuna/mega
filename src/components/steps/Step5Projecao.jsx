@@ -30,8 +30,8 @@ function KPICard({ label, value, sub, accent, delay = 0 }) {
   );
 }
 
-// ─── Gráfico SVG — poder de compra (valores deflacionados) ──────────────────
-function PatrimonioChart({ yearSummaries, semInvestimento, taxaInflacao }) {
+// ─── Gráfico SVG — poder de compra, pontos mensais ───────────────────────────
+function PatrimonioChart({ rows, semMeses, taxaInflacao }) {
   const containerRef = useRef(null);
   const [tooltip, setTooltip] = useState(null);
 
@@ -39,18 +39,19 @@ function PatrimonioChart({ yearSummaries, semInvestimento, taxaInflacao }) {
   const H = 200;
   const PAD = { top: 16, right: 16, bottom: 32, left: 12 };
 
-  // Deflaciona um valor nominal para poder de compra em R$ de hoje
-  const deflate = (nominal, ano) => nominal / Math.pow(1 + taxaInflacao, ano * 12);
+  const n = rows.length;
 
-  // Valores deflacionados de cada série
-  const valoresInv = yearSummaries.map(y => deflate(y.patrimonioFinal, y.ano));
-  const valoresSem = semInvestimento.map(y => deflate(y.saldo, y.ano));
+  // Deflaciona pelo mês absoluto
+  const deflate = (nominal, mes) => nominal / Math.pow(1 + taxaInflacao, mes);
+
+  const valoresInv = rows.map(r => deflate(r.patrimonioTotal, r.mes));
+  const valoresSem = semMeses.map(s => deflate(s.saldo, s.mes));
 
   const allValues = [...valoresInv, ...valoresSem].filter(v => isFinite(v) && v > 0);
   const minVal = Math.max(0, Math.min(...allValues) * 0.95);
   const maxVal = Math.max(...allValues) * 1.03;
 
-  const toX = i => PAD.left + (i / (yearSummaries.length - 1)) * (W - PAD.left - PAD.right);
+  const toX = i => PAD.left + (i / Math.max(n - 1, 1)) * (W - PAD.left - PAD.right);
   const toY = v => PAD.top + (1 - (v - minVal) / (maxVal - minVal)) * (H - PAD.top - PAD.bottom);
 
   const pts    = valoresInv.map((v, i) => ({ x: toX(i), y: toY(v) }));
@@ -63,23 +64,33 @@ function PatrimonioChart({ yearSummaries, semInvestimento, taxaInflacao }) {
     .map((p, i) => (i === 0 ? `M${p.x},${p.y}` : `L${p.x},${p.y}`))
     .join(' ');
 
-  const totalAnos = yearSummaries[yearSummaries.length - 1]?.ano ?? 30;
-  const xLabelSet = new Set([1, 5, 10, 15, 20, 25, 30, totalAnos]);
-  const xLabels   = yearSummaries.map(y => y.ano).filter(a => xLabelSet.has(a));
+  // Labels eixo X adaptativos ao período total
+  const xLabelIndices = useMemo(() => {
+    if (n <= 12)  return rows.map((_, i) => i);                                       // todo mês
+    if (n <= 36)  return rows.map((_, i) => i).filter(i => rows[i].mes % 3  === 0);  // a cada 3 m
+    if (n <= 120) return rows.map((_, i) => i).filter(i => rows[i].mes % 12 === 0);  // anual
+    if (n <= 300) return rows.map((_, i) => i).filter(i => rows[i].mes % 60 === 0);  // 5 anos
+    return          rows.map((_, i) => i).filter(i => rows[i].mes % 120 === 0);      // 10 anos
+  }, [n, rows]);
+
+  const formatXLabel = (i) => {
+    const mes = rows[i].mes;
+    if (n <= 36) return `M${mes}`;
+    return `${Math.round(mes / 12)}a`;
+  };
 
   const handleMouseMove = useCallback((e) => {
     const rect = containerRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const relX  = (e.clientX - rect.left) / rect.width;
-    const clamp = Math.max(0, Math.min(yearSummaries.length - 1, Math.round(relX * (yearSummaries.length - 1))));
-    const yr    = yearSummaries[clamp];
-    const si    = semInvestimento[clamp];
-    const tipX  = (pts[clamp].x / W) * 100;
-    // poder de compra deflacionado para o tooltip
-    const pcInv = deflate(yr.patrimonioFinal, yr.ano);
-    const pcSem = si ? deflate(si.saldo, si.ano) : 0;
-    setTooltip({ relX: tipX, idx: clamp, yr, si, pcInv, pcSem });
-  }, [yearSummaries, semInvestimento, pts, taxaInflacao]);
+    const relX = (e.clientX - rect.left) / rect.width;
+    const idx  = Math.max(0, Math.min(n - 1, Math.round(relX * (n - 1))));
+    const r    = rows[idx];
+    const s    = semMeses[idx];
+    const tipX = (pts[idx].x / W) * 100;
+    const pcInv = deflate(r.patrimonioTotal, r.mes);
+    const pcSem = s ? deflate(s.saldo, s.mes) : 0;
+    setTooltip({ relX: tipX, idx, mes: r.mes, ano: r.ano, pcInv, pcSem });
+  }, [rows, semMeses, pts, taxaInflacao, n]);
 
   const handleMouseLeave = () => setTooltip(null);
 
@@ -113,7 +124,6 @@ function PatrimonioChart({ yearSummaries, semInvestimento, taxaInflacao }) {
             </linearGradient>
           </defs>
 
-          {/* Grid */}
           {[0.25, 0.5, 0.75].map(pct => (
             <line key={pct}
               x1={PAD.left} y1={PAD.top + pct * (H - PAD.top - PAD.bottom)}
@@ -122,18 +132,14 @@ function PatrimonioChart({ yearSummaries, semInvestimento, taxaInflacao }) {
             />
           ))}
 
-          {/* Área + linha principal */}
           <path d={areaPath} fill="url(#cg)" />
           <path d={linePath} stroke="#00BFA5" strokeWidth="2" fill="none"
             style={{ filter: 'drop-shadow(0 0 4px rgba(0,191,165,0.4))' }} />
 
-          {/* Linha sem investimento */}
           {lineSem && (
-            <path d={lineSem} stroke="#777777" strokeWidth="1.5" fill="none"
-              strokeDasharray="6,4" />
+            <path d={lineSem} stroke="#777777" strokeWidth="1.5" fill="none" strokeDasharray="6,4" />
           )}
 
-          {/* Linha de referência: valor inicial (poder de compra = premio) */}
           {isFinite(toY(valoresInv[0])) && (
             <line
               x1={PAD.left} y1={toY(valoresInv[0])}
@@ -142,7 +148,6 @@ function PatrimonioChart({ yearSummaries, semInvestimento, taxaInflacao }) {
             />
           )}
 
-          {/* Linha vertical de hover */}
           {tooltip && (
             <line
               x1={pts[tooltip.idx].x} y1={PAD.top}
@@ -150,34 +155,23 @@ function PatrimonioChart({ yearSummaries, semInvestimento, taxaInflacao }) {
               stroke="rgba(255,255,255,0.12)" strokeWidth="1" strokeDasharray="3,3"
             />
           )}
-
-          {/* Ponto hover — linha principal */}
           {tooltip && (
             <circle cx={pts[tooltip.idx].x} cy={pts[tooltip.idx].y} r="4"
               fill="#00BFA5" stroke="rgba(0,0,0,0.9)" strokeWidth="2" />
           )}
-
-          {/* Ponto hover — sem investimento */}
           {tooltip && ptsSem[tooltip.idx] && isFinite(ptsSem[tooltip.idx].y) && valoresSem[tooltip.idx] > 0 && (
             <circle cx={ptsSem[tooltip.idx].x} cy={ptsSem[tooltip.idx].y} r="3.5"
               fill="#777777" stroke="rgba(0,0,0,0.9)" strokeWidth="2" />
           )}
 
-          {/* Labels eixo X */}
-          {xLabels.map(ano => {
-            const i = yearSummaries.findIndex(s => s.ano === ano);
-            if (i === -1) return null;
-            const x = PAD.left + (i / (yearSummaries.length - 1)) * (W - PAD.left - PAD.right);
-            return (
-              <text key={ano} x={x} y={H - 6} textAnchor="middle"
-                fill="rgba(255,255,255,0.18)" fontSize="10" fontFamily="Inter">
-                {ano}a
-              </text>
-            );
-          })}
+          {xLabelIndices.map(i => (
+            <text key={i} x={pts[i].x} y={H - 6} textAnchor="middle"
+              fill="rgba(255,255,255,0.18)" fontSize="10" fontFamily="Inter">
+              {formatXLabel(i)}
+            </text>
+          ))}
         </svg>
 
-        {/* Tooltip HTML */}
         {tooltip && (
           <div
             className="absolute z-10 pointer-events-none px-3 py-2.5 rounded-xl text-xs"
@@ -191,7 +185,7 @@ function PatrimonioChart({ yearSummaries, semInvestimento, taxaInflacao }) {
               whiteSpace: 'nowrap',
             }}
           >
-            <p className="font-semibold text-white/50 mb-2">Ano {tooltip.yr.ano} — poder de compra</p>
+            <p className="font-semibold text-white/50 mb-2">Mês {tooltip.mes} · Ano {tooltip.ano}</p>
             <div className="flex items-center gap-2 mb-1">
               <div className="w-2 h-2 rounded-full shrink-0" style={{ background: '#00BFA5' }} />
               <span className="text-white/40 font-light">Com Investimento:</span>
@@ -305,21 +299,17 @@ export default function Step5Projecao({ data, onBack, onReset }) {
     return m;
   }, [rows]);
 
-  // Cenário sem investimento: gasto linear mês a mês
-  const semInvestimento = useMemo(() => {
-    const compras  = effectiveData.compras || [];
-    const totalAnos = Math.ceil(totalMeses / 12);
+  // Cenário sem investimento: gasto linear mês a mês (dados mensais para o gráfico)
+  const semMeses = useMemo(() => {
+    const compras = effectiveData.compras || [];
     let saldo = effectiveData.premio;
-    const years = [];
-    for (let ano = 1; ano <= totalAnos; ano++) {
-      for (let m = 1; m <= 12; m++) {
-        const mes = (ano - 1) * 12 + m;
-        const comprasMes = compras.filter(c => c.mes === mes).reduce((s, c) => s + c.valor, 0);
-        saldo = Math.max(0, saldo - effectiveData.custoMensal - comprasMes);
-      }
-      years.push({ ano, saldo });
+    const months = [];
+    for (let mes = 1; mes <= totalMeses; mes++) {
+      const comprasMes = compras.filter(c => c.mes === mes).reduce((s, c) => s + c.valor, 0);
+      saldo = Math.max(0, saldo - effectiveData.custoMensal - comprasMes);
+      months.push({ mes, saldo });
     }
-    return years;
+    return months;
   }, [effectiveData, totalMeses]);
 
   if (!rows || rows.length === 0) {
@@ -411,7 +401,7 @@ export default function Step5Projecao({ data, onBack, onReset }) {
               <p className="text-xs text-white/25 font-light mb-0.5">Evolução do Poder de Compra</p>
             </div>
           </div>
-          <PatrimonioChart yearSummaries={yearSummaries} semInvestimento={semInvestimento} taxaInflacao={effectiveData.taxaInflacao} />
+          <PatrimonioChart rows={rows} semMeses={semMeses} taxaInflacao={effectiveData.taxaInflacao} />
         </motion.div>
 
         {/* Tabela paginada */}
