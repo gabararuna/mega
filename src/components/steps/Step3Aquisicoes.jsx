@@ -25,7 +25,6 @@ const COMPRAS_PLANILHA_BASE = [
   { nome: 'Viagem Internacional',     valor: 50_000, mes: 39  },
   { nome: 'Viagem Internacional',     valor: 30_000, mes: 42  },
   { nome: 'Viagem Internacional',     valor: 50_000, mes: 48  },
-
 ];
 
 // Sugestões rápidas (ícones)
@@ -45,7 +44,7 @@ const SUGESTOES = [
 ];
 
 const MESES_OPTIONS = [
-  ...Array.from({ length: 24 }, (_, i) => ({ label: `Mês ${i + 1}`, value: i + 1 })),
+  ...Array.from({ length: 720 }, (_, i) => ({ label: `Mês ${i + 1}`, value: i + 1 })),
 ];
 
 function parseValor(str) {
