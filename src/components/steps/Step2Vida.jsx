@@ -135,7 +135,7 @@ export default function Step2Vida({ data, onNext, onBack }) {
 
   return (
     <div className="flex-1 flex flex-col items-center justify-start md:justify-center px-4 sm:px-6 py-8 md:py-12">
-      <div className="w-full max-w-lg mx-auto">
+      <div className="w-full max-w-3xl mx-auto">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
@@ -170,13 +170,19 @@ export default function Step2Vida({ data, onNext, onBack }) {
                 key={m.key}
                 type="button"
                 onClick={() => setModo(m.key)}
-                className={`flex-1 min-h-[44px] rounded-icon text-xs font-medium cursor-pointer transition-[background-color,color] duration-200 ease-numera ${
-                  active
-                    ? 'bg-accent text-accent-on'
-                    : 'text-fg-2 hover:text-fg'
+                className={`relative flex-1 min-h-[44px] rounded-icon text-xs font-medium cursor-pointer transition-colors duration-200 ease-numera ${
+                  active ? 'text-accent-on' : 'text-fg-2 hover:text-fg'
                 }`}
               >
-                {m.label}
+                {active && (
+                  <motion.span
+                    layoutId="mega-vida-mode"
+                    transition={{ duration: 0.28, ease: NUMERA_EASE }}
+                    className="absolute inset-0 rounded-icon bg-accent"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10">{m.label}</span>
               </button>
             );
           })}
@@ -252,7 +258,7 @@ export default function Step2Vida({ data, onNext, onBack }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.24, ease: NUMERA_EASE }}
-              className="mb-5 space-y-2 max-h-80 overflow-y-auto pr-1"
+              className="mb-5 grid grid-cols-1 md:grid-cols-2 gap-2.5"
             >
               {CATEGORIAS.map((cat) => (
                 <CatInput
@@ -295,8 +301,7 @@ export default function Step2Vida({ data, onNext, onBack }) {
               <span className="num text-fg font-medium">{formatBRL(custoTotal)}/mês</span>,
               o prêmio duraria{' '}
               <span className="text-fg font-medium num">{anosReserva} anos</span> sem
-              nenhum rendimento. Com investimentos aplicados corretamente, seu
-              patrimônio cresce ao longo do tempo.
+              sem rendimento. Com o saldo rendendo acima dos saques, o patrimônio dura mais tempo.
             </p>
           </motion.div>
         )}

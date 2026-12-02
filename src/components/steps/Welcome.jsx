@@ -43,8 +43,7 @@ export default function Welcome({ onStart }) {
           transition={{ duration: 0.52, delay: 0.2, ease: NUMERA_EASE }}
           className="text-base md:text-lg font-light text-fg-2 leading-relaxed max-w-md mx-auto mb-10"
         >
-          Simule a evolução do seu patrimônio e veja como proteger seu prêmio da inflação e dos
-          impostos com visão mensal.
+          Projete seu patrimônio mês a mês considerando gastos, inflação e imposto de renda.
         </motion.p>
 
         <motion.div

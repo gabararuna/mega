@@ -45,7 +45,7 @@ export default function Step1Premio({ data, onNext, onBack }) {
 
   return (
     <div className="flex-1 flex flex-col items-center justify-start md:justify-center px-4 sm:px-6 py-8 md:py-12">
-      <div className="w-full max-w-lg mx-auto">
+      <div className="w-full max-w-xl mx-auto">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
@@ -58,8 +58,7 @@ export default function Step1Premio({ data, onNext, onBack }) {
             Qual o valor do <span className="font-semibold">prêmio</span>?
           </h2>
           <p className="text-sm font-light text-fg-2 leading-relaxed">
-            Informe o valor total do prêmio recebido. Usaremos isso como
-            ponto de partida para calcular sua projeção patrimonial.
+            Digite o valor total do prêmio para iniciar a projeção.
           </p>
         </motion.div>
 

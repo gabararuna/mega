@@ -20,7 +20,7 @@ export default function TopBar({ step, totalSteps, stepLabel, onHome }) {
             className={`group inline-flex items-center gap-2.5 min-h-[44px] rounded-full text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-fg/40 shrink-0 ${
               isWelcome ? 'cursor-default' : 'cursor-pointer'
             }`}
-            aria-label="Mega — Início"
+            aria-label="Mega, início"
           >
             <NumeraMark
               size={22}

@@ -358,7 +358,7 @@ function TabelaMensal({ yearSummaries, rowsByYear }) {
                           r.compras > 0 ? 'text-negative-fg' : 'text-fg-4'
                         }`}
                       >
-                        {r.compras > 0 ? `−${formatBRL(r.compras)}` : '—'}
+                        {r.compras > 0 ? `−${formatBRL(r.compras)}` : '-'}
                       </td>
                       <td className="py-2.5 px-3 text-right font-semibold text-positive-fg num">
                         {formatBRL(r.patrimonioTotal)}
@@ -440,7 +440,7 @@ export default function Step5Projecao({ data, onBack, onReset }) {
 
   return (
     <div className="flex-1 px-4 sm:px-6 py-8 md:py-12">
-      <div className="max-w-4xl mx-auto">
+      <div className="max-w-5xl mx-auto">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
@@ -496,7 +496,7 @@ export default function Step5Projecao({ data, onBack, onReset }) {
           />
           <KPICard
             label={`Patrimônio em ${totalAnos} anos`}
-            value={anoFinal ? formatBRLShort(anoFinal.patrimonioFinal) : '—'}
+            value={anoFinal ? formatBRLShort(anoFinal.patrimonioFinal) : '-'}
             positive
           />
           <KPICard
@@ -545,7 +545,7 @@ export default function Step5Projecao({ data, onBack, onReset }) {
             em investimentos desde o mês 1. A cada mês, o rendimento bruto acumula integralmente; o
             custo mensal e as compras saem diretamente dos investimentos com IR pela tabela regressiva
             brasileira (22,5% → 15% conforme tempo de aplicação). A reposição da inflação é
-            informativa — representa a parcela do rendimento necessária para manter o poder de compra,
+            informativa: representa a parcela do rendimento necessária para manter o poder de compra,
             mas não é deduzida do saldo. O gráfico exibe valores deflacionados (poder de compra em R$ de hoje).
           </p>
         </motion.div>

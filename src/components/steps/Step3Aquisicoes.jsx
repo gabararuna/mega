@@ -9,6 +9,7 @@ import {
   Car,
   Plane,
   ShoppingBag,
+  ChevronDown,
 } from 'lucide-react';
 import { formatBRL } from '../../utils/calculations';
 import { NUMERA_EASE } from '../../constants/motion';
@@ -181,7 +182,7 @@ export default function Step3Aquisicoes({ data, onNext, onBack }) {
 
   return (
     <div className="flex-1 flex flex-col items-center justify-start md:justify-center px-4 sm:px-6 py-8 md:py-12">
-      <div className="w-full max-w-lg mx-auto">
+      <div className="w-full max-w-2xl mx-auto">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
@@ -225,19 +226,26 @@ export default function Step3Aquisicoes({ data, onNext, onBack }) {
                     <p className="text-sm font-medium text-fg truncate">{c.nome}</p>
                     <p className="text-xs text-fg-3 font-light num">{formatBRL(c.valor)}</p>
                   </div>
-                  <select
-                    value={c.mes}
-                    onChange={(e) => atualizarMes(c.id, parseInt(e.target.value, 10))}
-                    aria-label={`Mês da aquisição ${c.nome}`}
-                    className="numera-field numera-select num px-2.5 text-base text-fg cursor-pointer shrink-0"
-                    style={{ minWidth: 96 }}
-                  >
-                    {MESES_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative shrink-0">
+                    <select
+                      value={c.mes}
+                      onChange={(e) => atualizarMes(c.id, parseInt(e.target.value, 10))}
+                      aria-label={`Mês da aquisição ${c.nome}`}
+                      className="numera-field numera-select num min-h-[44px] pl-3.5 pr-9 text-base text-fg cursor-pointer"
+                      style={{ minWidth: 108 }}
+                    >
+                      {MESES_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      size={15}
+                      className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-3"
+                      aria-hidden="true"
+                    />
+                  </div>
                   <button
                     type="button"
                     onClick={() => remover(c.id)}
@@ -292,19 +300,26 @@ export default function Step3Aquisicoes({ data, onNext, onBack }) {
                       className="flex-1 min-w-0 min-h-[44px] bg-transparent text-base text-fg num outline-none placeholder:text-fg-4"
                     />
                   </div>
-                  <select
-                    value={form.mes}
-                    onChange={(e) => setForm((f) => ({ ...f, mes: parseInt(e.target.value, 10) }))}
-                    aria-label="Mês da nova aquisição"
-                    className="numera-field numera-select num px-3 text-base text-fg cursor-pointer"
-                    style={{ minWidth: 112 }}
-                  >
-                    {MESES_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative shrink-0">
+                    <select
+                      value={form.mes}
+                      onChange={(e) => setForm((f) => ({ ...f, mes: parseInt(e.target.value, 10) }))}
+                      aria-label="Mês da nova aquisição"
+                      className="numera-field numera-select num min-h-[44px] pl-3.5 pr-9 text-base text-fg cursor-pointer"
+                      style={{ minWidth: 120 }}
+                    >
+                      {MESES_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      size={15}
+                      className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-3"
+                      aria-hidden="true"
+                    />
+                  </div>
                 </div>
                 <div className="flex gap-2">
                   <button

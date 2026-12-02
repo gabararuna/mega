@@ -125,6 +125,13 @@ p {
   background-color: rgb(var(--c-sunken) / 0.85);
 }
 
+.numera-select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-left: 0.875rem;
+  padding-right: 2.5rem;
+}
+
 .numera-select option {
   background-color: rgb(var(--c-raised));
   color: rgb(var(--c-fg));
