@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Welcome from './components/steps/Welcome';
 import Step1Premio from './components/steps/Step1Premio';
@@ -6,7 +6,8 @@ import Step2Vida from './components/steps/Step2Vida';
 import Step3Aquisicoes from './components/steps/Step3Aquisicoes';
 import Step4Parametros from './components/steps/Step4Parametros';
 import Step5Projecao from './components/steps/Step5Projecao';
-import StepIndicator from './components/StepIndicator';
+import TopBar from './components/TopBar';
+import { NUMERA_EASE } from './constants/motion';
 
 const TOTAL_STEPS = 5;
 const STEP_LABELS = ['Prêmio', 'Vida', 'Aquisições', 'Parâmetros', 'Projeção'];
@@ -14,7 +15,7 @@ const STEP_LABELS = ['Prêmio', 'Vida', 'Aquisições', 'Parâmetros', 'Projeç�
 const pageVariants = {
   enter: (direction) => ({
     opacity: 0,
-    x: direction > 0 ? 60 : -60,
+    x: direction > 0 ? 32 : -32,
   }),
   center: {
     opacity: 1,
@@ -22,28 +23,33 @@ const pageVariants = {
   },
   exit: (direction) => ({
     opacity: 0,
-    x: direction < 0 ? 60 : -60,
+    x: direction < 0 ? 32 : -32,
   }),
 };
 
 const pageTransition = {
-  duration: 0.35,
-  ease: [0.25, 0.46, 0.45, 0.94],
+  duration: 0.34,
+  ease: NUMERA_EASE,
+};
+
+const INITIAL_DATA = {
+  premio: 45_000_000,
+  custoMensal: 42_600,
+  compras: [],
+  taxaRendimento: 0.008712,
+  taxaInflacao: 0.004797,
+  irFixo: null, // null = tabela regressiva brasileira
+  totalMeses: 360,
 };
 
 export default function App() {
-  const [step, setStep] = useState(0); // 0 = welcome, 1-5 = steps, 5 = projeção
+  const [step, setStep] = useState(0); // 0 = welcome, 1-5 = steps
   const [direction, setDirection] = useState(1);
+  const [data, setData] = useState(INITIAL_DATA);
 
-  const [data, setData] = useState({
-    premio: 45_000_000,
-    custoMensal: 42_600,
-    compras: [],
-    taxaRendimento: 0.008712,
-    taxaInflacao: 0.004797,
-    irFixo: null,           // null = tabela regressiva brasileira
-    totalMeses: 360,
-  });
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [step]);
 
   const goTo = (nextStep) => {
     setDirection(nextStep > step ? 1 : -1);
@@ -51,27 +57,18 @@ export default function App() {
   };
 
   const next = (updates = {}) => {
-    setData(prev => ({ ...prev, ...updates }));
+    setData((prev) => ({ ...prev, ...updates }));
     goTo(step + 1);
   };
 
   const back = () => goTo(step - 1);
 
   const reset = () => {
-    setData({
-      premio: 45_000_000,
-      custoMensal: 42_600,
-      compras: [],
-      taxaRendimento: 0.008712,
-      taxaInflacao: 0.004797,
-      irFixo: null,
-      totalMeses: 360,
-    });
+    setData(INITIAL_DATA);
     goTo(0);
   };
 
-  const isWelcome = step === 0;
-  const currentStep = step; // 1-5
+  const stepLabel = step > 0 ? STEP_LABELS[step - 1] : '';
 
   const steps = [
     <Welcome key="welcome" onStart={() => goTo(1)} />,
@@ -83,33 +80,30 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-black text-white overflow-x-hidden">
-      {/* Step indicator (visível apenas nos steps 1-5) */}
-      {!isWelcome && (
-        <div className="fixed top-0 left-0 right-0 z-50 pt-4 pb-3 px-6"
-          style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.95) 0%, transparent 100%)' }}>
-          <div className="flex items-center justify-center gap-3">
-            <span className="text-xs text-white/25 font-light">Mega</span>
-            <StepIndicator currentStep={currentStep} totalSteps={TOTAL_STEPS} />
-            <span className="text-xs text-white/25 font-light">{STEP_LABELS[currentStep - 1]}</span>
-          </div>
-        </div>
-      )}
+    <div className="min-h-screen flex flex-col bg-canvas text-fg overflow-x-hidden">
+      <TopBar
+        step={step}
+        totalSteps={TOTAL_STEPS}
+        stepLabel={stepLabel}
+        onHome={() => goTo(0)}
+      />
 
-      <AnimatePresence mode="wait" custom={direction}>
-        <motion.div
-          key={step}
-          custom={direction}
-          variants={pageVariants}
-          initial="enter"
-          animate="center"
-          exit="exit"
-          transition={pageTransition}
-          className="w-full"
-        >
-          {steps[step]}
-        </motion.div>
-      </AnimatePresence>
+      <main className="flex-1 flex flex-col">
+        <AnimatePresence mode="wait" custom={direction}>
+          <motion.div
+            key={step}
+            custom={direction}
+            variants={pageVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={pageTransition}
+            className="flex-1 flex flex-col w-full"
+          >
+            {steps[step]}
+          </motion.div>
+        </AnimatePresence>
+      </main>
     </div>
   );
 }

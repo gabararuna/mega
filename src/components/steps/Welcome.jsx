@@ -1,119 +1,86 @@
-import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
+import { NumeraMark } from '../BrandMarks';
+import { NUMERA_EASE } from '../../constants/motion';
 
 export default function Welcome({ onStart }) {
-  const [ready, setReady] = useState(false);
-  const [mouse, setMouse] = useState({ x: 0.5, y: 0.5 });
-
-  useEffect(() => {
-    const t = setTimeout(() => setReady(true), 80);
-    return () => clearTimeout(t);
-  }, []);
-
-  useEffect(() => {
-    const onMove = (e) => setMouse({
-      x: e.clientX / window.innerWidth,
-      y: e.clientY / window.innerHeight,
-    });
-    window.addEventListener('mousemove', onMove);
-    return () => window.removeEventListener('mousemove', onMove);
-  }, []);
-
   return (
-    <section className="relative min-h-screen bg-black overflow-hidden flex items-center justify-center px-6">
-      {/* Fundo: gradiente radial teal + grid */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(ellipse 70% 50% at 50% 80%, rgba(0,191,165,0.14) 0%, transparent 70%)',
-          }}
-        />
-        <div
-          className="absolute inset-0 opacity-30"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(0,191,165,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(0,191,165,0.04) 1px, transparent 1px)',
-            backgroundSize: '80px 80px',
-          }}
-        />
-      </div>
-
-      {/* Orb responsivo ao mouse */}
+    <section className="relative flex-1 flex items-center justify-center px-6 py-16 bg-canvas overflow-hidden">
+      {/* Subtle architectural coordinate grid */}
       <div
-        className="absolute pointer-events-none mix-blend-screen"
+        className="absolute inset-0 pointer-events-none hero-grid-bg"
         style={{
-          width: 'clamp(300px, 50vw, 600px)',
-          height: 'clamp(300px, 50vw, 600px)',
-          left: `${mouse.x * 100}%`,
-          top: `${mouse.y * 100}%`,
-          transform: 'translate(-50%, -50%)',
-          transition: 'left 0.8s ease, top 0.8s ease',
+          WebkitMaskImage:
+            'radial-gradient(ellipse 72% 60% at 50% 48%, rgb(255 255 255 / 0.9) 10%, transparent 100%)',
+          maskImage:
+            'radial-gradient(ellipse 72% 60% at 50% 48%, rgb(255 255 255 / 0.9) 10%, transparent 100%)',
         }}
-      >
-        <div className="orb-container" />
-      </div>
+        aria-hidden="true"
+      />
 
-      {/* Conteúdo centralizado */}
       <div className="relative z-10 max-w-xl mx-auto text-center">
-        {/* Badge → link Numera */}
-        <motion.a
-          href="https://www.gruponumera.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          initial={{ opacity: 0, y: 16 }}
-          animate={ready ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6, delay: 0.1 }}
-          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full mb-8 border border-white/10 bg-white/5 backdrop-blur-md text-[#00BFA5] text-[10px] font-semibold tracking-widest uppercase no-underline transition-all duration-300 hover:bg-white/10 hover:border-[#00BFA5]/40 hover:shadow-[0_0_20px_rgba(0,191,165,0.25)] hover:-translate-y-0.5 active:scale-95"
-        >
-          Desenvolvido por Numera
-        </motion.a>
-
-        {/* Título */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={ready ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.8, delay: 0.2 }}
-          className="mb-3"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.48, ease: NUMERA_EASE }}
+          className="mb-6 flex justify-center"
         >
-          <span
-            className="shimmer-teal font-semibold tracking-tight"
-            style={{ fontSize: 'clamp(3rem, 8vw, 5rem)', lineHeight: 1 }}
-          >
-            Mega
-          </span>
+          <NumeraMark size={52} animated interactive className="text-fg" />
         </motion.div>
 
-        {/* Subtítulo */}
         <motion.p
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.48, delay: 0.06, ease: NUMERA_EASE }}
+          className="label-ui text-fg-3 mb-3"
+        >
+          Planejamento Patrimonial
+        </motion.p>
+
+        <motion.h1
           initial={{ opacity: 0, y: 16 }}
-          animate={ready ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.7, delay: 0.42 }}
-          className="text-sm md:text-base font-light text-white/35 leading-relaxed max-w-md mx-auto mb-10"
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.56, delay: 0.12, ease: NUMERA_EASE }}
+          className="wordmark text-fg mb-4"
+          style={{ fontSize: 'clamp(3.25rem, 9vw, 5.25rem)' }}
+        >
+          Mega
+        </motion.h1>
+
+        <motion.p
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.52, delay: 0.2, ease: NUMERA_EASE }}
+          className="text-base font-light text-fg-2 leading-relaxed max-w-md mx-auto mb-10"
         >
           Simule a evolução do seu patrimônio. Veja como proteger seu
           prêmio da inflação e dos impostos com visão mensal.
         </motion.p>
 
-        {/* CTA */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={ready ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.7, delay: 0.55 }}
-          className="flex flex-col items-center gap-3"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.48, delay: 0.28, ease: NUMERA_EASE }}
+          className="flex flex-col items-center gap-4"
         >
           <button
+            type="button"
             onClick={onStart}
-            className="glass-btn glass-btn-primary flex items-center gap-2 text-sm font-medium"
-            style={{ padding: '0.8rem 2.25rem' }}
+            className="min-h-[48px] px-8 rounded-full bg-accent text-accent-on hover:bg-accent-hover inline-flex items-center justify-center gap-2.5 text-sm font-medium cursor-pointer transition-[background-color,transform] duration-200 ease-numera active:scale-[0.98]"
           >
             Iniciar
-            <ArrowRight size={15} />
+            <ArrowRight size={16} />
           </button>
-        </motion.div>
 
+          <a
+            href="https://gruponumera.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="min-h-[44px] inline-flex items-center text-xs font-medium text-fg-3 hover:text-fg transition-[color] duration-200 ease-numera"
+          >
+            Desenvolvido por Numera
+          </a>
+        </motion.div>
       </div>
     </section>
   );

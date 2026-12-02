@@ -2,70 +2,69 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, ArrowLeft, ChevronDown, ChevronUp, Info, RefreshCw } from 'lucide-react';
 import { formatPercent } from '../../utils/calculations';
+import { NUMERA_EASE } from '../../constants/motion';
 
 // ─── Presets históricos SELIC e IPCA (médias aproximadas) ────────────────────
 // Taxas mensais calculadas como (1 + taxa_anual)^(1/12) - 1
 const PRESETS = [
   {
     label: '1A',
-    selic: 0.008480,  // ~10,65% a.a. (SELIC 2024)
-    ipca:  0.003919,  // ~4,8% a.a. (IPCA 2024)
+    selic: 0.008480, // ~10,65% a.a. (SELIC 2024)
+    ipca: 0.003919,  // ~4,8% a.a. (IPCA 2024)
   },
   {
     label: '3A',
-    selic: 0.008994,  // ~11,3% a.a. média 2022-2024
-    ipca:  0.005271,  // ~6,5% a.a. média 2022-2024
+    selic: 0.008994, // ~11,3% a.a. média 2022-2024
+    ipca: 0.005271,  // ~6,5% a.a. média 2022-2024
   },
   {
     label: '5A',
-    selic: 0.007595,  // ~9,5% a.a. média 2020-2024
-    ipca:  0.005027,  // ~6,2% a.a. média 2020-2024
+    selic: 0.007595, // ~9,5% a.a. média 2020-2024
+    ipca: 0.005027,  // ~6,2% a.a. média 2020-2024
   },
   {
     label: '10A',
-    selic: 0.007207,  // ~9,0% a.a. média 2015-2024
-    ipca:  0.004555,  // ~5,6% a.a. média 2015-2024
+    selic: 0.007207, // ~9,0% a.a. média 2015-2024
+    ipca: 0.004555,  // ~5,6% a.a. média 2015-2024
   },
 ];
 
 // ─── Slider ────────────────────────────────────────────────────────────────────
 function SliderParam({ label, desc, value, min, max, step, onChange, format }) {
-  const pct = ((value - min) / (max - min)) * 100;
+  const pct = Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100));
 
   return (
-    <div className="mb-6">
-      <div className="flex items-center justify-between mb-2">
+    <div className="mb-5 last:mb-0">
+      <div className="flex items-start justify-between gap-3 mb-1">
         <div>
-          <p className="text-sm font-medium text-white/70">{label}</p>
-          {desc && <p className="text-xs text-white/25 font-light mt-0.5">{desc}</p>}
+          <p className="text-sm font-medium text-fg">{label}</p>
+          {desc && <p className="text-xs text-fg-3 font-light mt-0.5 num">{desc}</p>}
         </div>
-        <span className="text-sm font-semibold tabular-nums" style={{ color: '#00BFA5' }}>
+        <span className="text-sm font-semibold text-fg num shrink-0">
           {format(value)}
         </span>
       </div>
-      <div className="relative h-1.5 rounded-full" style={{ background: 'rgba(255,255,255,0.08)' }}>
-        <div
-          className="absolute left-0 top-0 h-full rounded-full"
-          style={{ width: `${pct}%`, background: 'linear-gradient(90deg, rgba(0,191,165,0.6), #00BFA5)' }}
-        />
+      <div className="relative h-11 flex items-center">
+        <div className="relative w-full h-1.5 rounded-full bg-sunken overflow-hidden">
+          <div
+            className="absolute left-0 top-0 h-full rounded-full bg-accent"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
         <input
           type="range"
           min={min}
           max={max}
           step={step}
           value={value}
-          onChange={e => onChange(parseFloat(e.target.value))}
-          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-          style={{ margin: 0 }}
+          onChange={(e) => onChange(parseFloat(e.target.value))}
+          aria-label={label}
+          className="numera-range absolute inset-0 w-full h-full opacity-0 cursor-pointer"
         />
         <div
-          className="absolute top-1/2 w-4 h-4 rounded-full border-2 -translate-y-1/2 -translate-x-1/2 transition-all pointer-events-none"
-          style={{
-            left: `${pct}%`,
-            background: '#000',
-            borderColor: '#00BFA5',
-            boxShadow: '0 0 8px rgba(0,191,165,0.5)',
-          }}
+          className="absolute top-1/2 w-4 h-4 rounded-full bg-canvas border-2 border-accent -translate-y-1/2 -translate-x-1/2 pointer-events-none shadow-sm"
+          style={{ left: `${pct}%` }}
+          aria-hidden="true"
         />
       </div>
     </div>
@@ -74,14 +73,13 @@ function SliderParam({ label, desc, value, min, max, step, onChange, format }) {
 
 const IR_OPTIONS = [
   { label: 'Tabela Regressiva Automática', value: null, desc: '22,5% → 15% conforme tempo de aplicação' },
-  { label: 'Fixo 15%',   value: 0.15,  desc: 'Alíquota do longo prazo (> 720 dias)' },
+  { label: 'Fixo 15%', value: 0.15, desc: 'Alíquota do longo prazo (> 720 dias)' },
   { label: 'Fixo 17,5%', value: 0.175, desc: 'Alíquota dos 361-720 dias' },
-  { label: 'Fixo 20%',   value: 0.20,  desc: 'Alíquota dos 181-360 dias' },
+  { label: 'Fixo 20%', value: 0.20, desc: 'Alíquota dos 181-360 dias' },
 ];
 
 // Série 432:   SELIC meta % ao ano (atualizada a cada decisão do COPOM)
 // Série 13522: IPCA acumulado 12 meses % ao ano
-// Ambas retornam taxa anual → convertemos para decimal mensal equivalente
 async function fetchTaxasAtuais() {
   const [selicRes, ipcaRes] = await Promise.all([
     fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json'),
@@ -91,23 +89,21 @@ async function fetchTaxasAtuais() {
   const anoParaMensal = (pctAno) => Math.pow(1 + pctAno / 100, 1 / 12) - 1;
   return {
     selic: anoParaMensal(parseFloat(selicData[0].valor)),
-    ipca:  anoParaMensal(parseFloat(ipcaData[0].valor)),
+    ipca: anoParaMensal(parseFloat(ipcaData[0].valor)),
   };
 }
 
 export default function Step4Parametros({ data, onNext, onBack }) {
   const [taxaRendimento, setTaxaRendimento] = useState(data.taxaRendimento);
-  const [taxaInflacao,   setTaxaInflacao]   = useState(data.taxaInflacao);
-  const [irFixo,         setIrFixo]         = useState(data.irFixo);
-  const [showAdvanced,   setShowAdvanced]   = useState(false);
-  const [atualSelic,     setAtualSelic]     = useState(null);
-  const [atualIpca,      setAtualIpca]      = useState(null);
-  const [loadingAtual,   setLoadingAtual]   = useState(false);
+  const [taxaInflacao, setTaxaInflacao] = useState(data.taxaInflacao);
+  const [irFixo, setIrFixo] = useState(data.irFixo);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [atualSelic, setAtualSelic] = useState(null);
+  const [atualIpca, setAtualIpca] = useState(null);
+  const [loadingAtual, setLoadingAtual] = useState(true);
 
-  // Busca as taxas vigentes ao montar o componente e aplica como padrão
   useEffect(() => {
     let cancelled = false;
-    setLoadingAtual(true);
     fetchTaxasAtuais()
       .then(({ selic, ipca }) => {
         if (cancelled) return;
@@ -116,9 +112,15 @@ export default function Step4Parametros({ data, onNext, onBack }) {
         setTaxaRendimento(selic);
         setTaxaInflacao(ipca);
       })
-      .catch(() => {/* silencia: mantém os valores padrão já no state */})
-      .finally(() => { if (!cancelled) setLoadingAtual(false); });
-    return () => { cancelled = true; };
+      .catch(() => {
+        /* silencia: mantém os valores padrão já no state */
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingAtual(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleNext = () => {
@@ -148,30 +150,30 @@ export default function Step4Parametros({ data, onNext, onBack }) {
       .finally(() => setLoadingAtual(false));
   };
 
-  const isAtualAtivo = atualSelic !== null && atualIpca !== null
-    && Math.abs(taxaRendimento - atualSelic) < 0.00005
-    && Math.abs(taxaInflacao   - atualIpca)  < 0.00005;
+  const isAtualAtivo =
+    atualSelic !== null &&
+    atualIpca !== null &&
+    Math.abs(taxaRendimento - atualSelic) < 0.00005 &&
+    Math.abs(taxaInflacao - atualIpca) < 0.00005;
 
   const anoRendimento = Math.pow(1 + taxaRendimento, 12) - 1;
-  const anoInflacao   = Math.pow(1 + taxaInflacao,   12) - 1;
+  const anoInflacao = Math.pow(1 + taxaInflacao, 12) - 1;
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6 pt-24 pb-12">
+    <div className="flex-1 flex flex-col items-center justify-start md:justify-center px-4 sm:px-6 py-8 md:py-12">
       <div className="w-full max-w-lg mx-auto">
         {/* Header */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="mb-8"
+          transition={{ duration: 0.44, ease: NUMERA_EASE }}
+          className="mb-6"
         >
-          <p className="text-xs font-medium tracking-widest uppercase text-white/25 mb-3">
-            Passo 4 de 5
-          </p>
-          <h2 className="text-3xl md:text-4xl font-light text-white mb-3 leading-tight">
-            <span className="shimmer-teal font-semibold">Parâmetros</span> Financeiros
+          <p className="label-ui text-fg-3 mb-2.5">Passo 4 de 5</p>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-light text-fg mb-2.5 leading-tight tracking-[-0.02em]">
+            <span className="font-semibold">Parâmetros</span> Financeiros
           </h2>
-          <p className="text-sm font-light text-white/35 leading-relaxed">
+          <p className="text-sm font-light text-fg-2 leading-relaxed">
             Ajuste as taxas de rendimento e inflação. Os valores padrão refletem
             o cenário brasileiro atual.
           </p>
@@ -179,11 +181,10 @@ export default function Step4Parametros({ data, onNext, onBack }) {
 
         {/* Taxas: sliders + presets */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.12 }}
-          className="p-5 rounded-2xl mb-4"
-          style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}
+          transition={{ duration: 0.44, delay: 0.08, ease: NUMERA_EASE }}
+          className="glass-2 rounded-card p-5 mb-4"
         >
           <SliderParam
             label="Rendimento Bruto Mensal (SELIC)"
@@ -193,7 +194,7 @@ export default function Step4Parametros({ data, onNext, onBack }) {
             max={0.02}
             step={0.0001}
             onChange={setTaxaRendimento}
-            format={v => formatPercent(v)}
+            format={(v) => formatPercent(v)}
           />
           <SliderParam
             label="Inflação Mensal (IPCA)"
@@ -203,126 +204,114 @@ export default function Step4Parametros({ data, onNext, onBack }) {
             max={0.012}
             step={0.0001}
             onChange={setTaxaInflacao}
-            format={v => formatPercent(v)}
+            format={(v) => formatPercent(v)}
           />
 
           {/* Presets: Atual + históricos */}
-          <div className="mt-1">
+          <div className="pt-3 border-t border-fg/8">
             <div className="flex flex-wrap gap-2">
-              {/* Botão Atual */}
               <button
+                type="button"
                 onClick={aplicarAtual}
                 disabled={loadingAtual}
-                className="px-3 py-1.5 rounded-full text-xs font-light transition-all duration-300 flex items-center gap-1.5"
-                style={{
-                  background: isAtualAtivo ? 'rgba(0,191,165,0.12)' : 'rgba(255,255,255,0.04)',
-                  border: `1px solid ${isAtualAtivo ? 'rgba(0,191,165,0.3)' : 'rgba(255,255,255,0.07)'}`,
-                  color: isAtualAtivo ? '#00BFA5' : 'rgba(255,255,255,0.4)',
-                  opacity: loadingAtual ? 0.5 : 1,
-                }}
+                className={`min-h-[44px] px-3.5 rounded-full text-xs font-medium border inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-[background-color,border-color,color,transform] duration-200 ease-numera active:scale-[0.98] ${
+                  isAtualAtivo
+                    ? 'bg-accent text-accent-on border-accent'
+                    : 'bg-raised text-fg-2 border-fg/10 hover:text-fg hover:border-fg/20'
+                }`}
               >
-                {loadingAtual
-                  ? <RefreshCw size={10} className="animate-spin" />
-                  : <RefreshCw size={10} />
-                }
+                <RefreshCw size={12} className={loadingAtual ? 'animate-spin' : ''} />
                 Atual
               </button>
 
-              {/* Presets históricos */}
-              {PRESETS.map(preset => (
-                <button
-                  key={preset.label}
-                  onClick={() => aplicarPreset(preset)}
-                  className="px-3 py-1.5 rounded-full text-xs font-light transition-all duration-300"
-                  style={{
-                    background: (
-                      Math.abs(taxaRendimento - preset.selic) < 0.00005 &&
-                      Math.abs(taxaInflacao   - preset.ipca)  < 0.00005
-                    )
-                      ? 'rgba(0,191,165,0.12)'
-                      : 'rgba(255,255,255,0.04)',
-                    border: (
-                      Math.abs(taxaRendimento - preset.selic) < 0.00005 &&
-                      Math.abs(taxaInflacao   - preset.ipca)  < 0.00005
-                    )
-                      ? '1px solid rgba(0,191,165,0.3)'
-                      : '1px solid rgba(255,255,255,0.07)',
-                    color: (
-                      Math.abs(taxaRendimento - preset.selic) < 0.00005 &&
-                      Math.abs(taxaInflacao   - preset.ipca)  < 0.00005
-                    )
-                      ? '#00BFA5'
-                      : 'rgba(255,255,255,0.4)',
-                  }}
-                >
-                  Média {preset.label}
-                </button>
-              ))}
+              {PRESETS.map((preset) => {
+                const active =
+                  Math.abs(taxaRendimento - preset.selic) < 0.00005 &&
+                  Math.abs(taxaInflacao - preset.ipca) < 0.00005;
+                return (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => aplicarPreset(preset)}
+                    className={`min-h-[44px] px-3.5 rounded-full text-xs font-medium border cursor-pointer transition-[background-color,border-color,color,transform] duration-200 ease-numera active:scale-[0.98] ${
+                      active
+                        ? 'bg-accent text-accent-on border-accent'
+                        : 'bg-raised text-fg-2 border-fg/10 hover:text-fg hover:border-fg/20'
+                    }`}
+                  >
+                    Média {preset.label}
+                  </button>
+                );
+              })}
             </div>
-            <p className="text-xs text-white/15 font-light mt-2 leading-relaxed">
-              "Atual" busca SELIC e IPCA vigentes em tempo real (BCB). As médias são períodos históricos.
+            <p className="text-xs text-fg-3 font-light mt-3 leading-relaxed">
+              &ldquo;Atual&rdquo; busca SELIC e IPCA vigentes em tempo real (BCB). As médias são períodos históricos.
             </p>
           </div>
         </motion.div>
 
         {/* IR */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="mb-6"
+          transition={{ duration: 0.44, delay: 0.14, ease: NUMERA_EASE }}
+          className="mb-4"
         >
           <button
-            onClick={() => setShowAdvanced(v => !v)}
-            className="w-full flex items-center justify-between px-5 py-3.5 rounded-2xl transition-all"
-            style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)' }}
+            type="button"
+            onClick={() => setShowAdvanced((v) => !v)}
+            className="w-full min-h-[44px] glass-1 rounded-card px-5 py-3.5 flex items-center justify-between cursor-pointer hover:border-fg/18 transition-[border-color,background-color] duration-200 ease-numera"
           >
             <div className="text-left">
-              <p className="text-sm font-medium text-white/60">Imposto de Renda (IR)</p>
-              <p className="text-xs text-white/25 font-light mt-0.5">
+              <p className="text-sm font-medium text-fg">Imposto de Renda (IR)</p>
+              <p className="text-xs text-fg-3 font-light mt-0.5 num">
                 {irFixo === null ? 'Tabela Regressiva Automática' : `Fixo em ${formatPercent(irFixo)}`}
               </p>
             </div>
-            {showAdvanced
-              ? <ChevronUp  size={16} style={{ color: 'rgba(255,255,255,0.3)' }} />
-              : <ChevronDown size={16} style={{ color: 'rgba(255,255,255,0.3)' }} />}
+            {showAdvanced ? (
+              <ChevronUp size={16} className="text-fg-3 shrink-0" />
+            ) : (
+              <ChevronDown size={16} className="text-fg-3 shrink-0" />
+            )}
           </button>
 
           {showAdvanced && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
+              transition={{ duration: 0.24, ease: NUMERA_EASE }}
               className="mt-2 overflow-hidden"
             >
-              <div
-                className="p-3 rounded-xl space-y-1.5"
-                style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}
-              >
-                {IR_OPTIONS.map((opt) => (
-                  <button
-                    key={String(opt.value)}
-                    onClick={() => setIrFixo(opt.value)}
-                    className="w-full flex items-start gap-3 p-3 rounded-lg text-left transition-all"
-                    style={{
-                      background: irFixo === opt.value ? 'rgba(0,191,165,0.08)' : 'transparent',
-                      border: `1px solid ${irFixo === opt.value ? 'rgba(0,191,165,0.2)' : 'transparent'}`,
-                    }}
-                  >
-                    <div
-                      className="w-3.5 h-3.5 rounded-full mt-0.5 shrink-0 flex items-center justify-center"
-                      style={{
-                        border: `1.5px solid ${irFixo === opt.value ? '#00BFA5' : 'rgba(255,255,255,0.2)'}`,
-                        background: irFixo === opt.value ? '#00BFA5' : 'transparent',
-                      }}
+              <div className="glass-1 rounded-card p-2 space-y-1">
+                {IR_OPTIONS.map((opt) => {
+                  const selected = irFixo === opt.value;
+                  return (
+                    <button
+                      key={String(opt.value)}
+                      type="button"
+                      onClick={() => setIrFixo(opt.value)}
+                      className={`w-full min-h-[44px] flex items-start gap-3 p-3 rounded-field text-left border cursor-pointer transition-[background-color,border-color] duration-200 ease-numera ${
+                        selected
+                          ? 'bg-sunken border-fg/16'
+                          : 'bg-transparent border-transparent hover:bg-sunken/50'
+                      }`}
                     >
-                      {irFixo === opt.value && <div className="w-1.5 h-1.5 rounded-full bg-black" />}
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-white/65">{opt.label}</p>
-                      <p className="text-xs text-white/25 font-light mt-0.5">{opt.desc}</p>
-                    </div>
-                  </button>
-                ))}
+                      <div
+                        className={`w-4 h-4 rounded-full mt-0.5 shrink-0 flex items-center justify-center border transition-[background-color,border-color] duration-200 ease-numera ${
+                          selected
+                            ? 'bg-accent border-accent'
+                            : 'bg-transparent border-fg/25'
+                        }`}
+                      >
+                        {selected && <div className="w-1.5 h-1.5 rounded-full bg-accent-on" />}
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-fg">{opt.label}</p>
+                        <p className="text-xs text-fg-3 font-light mt-0.5 num">{opt.desc}</p>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </motion.div>
           )}
@@ -330,14 +319,13 @@ export default function Step4Parametros({ data, onNext, onBack }) {
 
         {/* Info */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.28 }}
-          className="mb-10 flex gap-3 p-4 rounded-xl"
-          style={{ background: 'rgba(0,191,165,0.04)', border: '1px solid rgba(0,191,165,0.12)' }}
+          transition={{ duration: 0.44, delay: 0.2, ease: NUMERA_EASE }}
+          className="mb-8 glass-1 rounded-field p-4 flex gap-3 items-start"
         >
-          <Info size={14} className="shrink-0 mt-0.5" style={{ color: 'rgba(0,191,165,0.6)' }} />
-          <p className="text-xs text-white/30 font-light leading-relaxed">
+          <Info size={16} className="shrink-0 mt-0.5 text-info-fg" aria-hidden="true" />
+          <p className="text-xs text-fg-2 font-light leading-relaxed">
             O rendimento líquido real é o que sobra após descontar o IR e a reposição
             da inflação. É ele que faz o seu patrimônio crescer em termos reais ao
             longo dos anos.
@@ -346,18 +334,23 @@ export default function Step4Parametros({ data, onNext, onBack }) {
 
         {/* Navigation */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.35 }}
+          transition={{ duration: 0.44, delay: 0.26, ease: NUMERA_EASE }}
           className="flex gap-3"
         >
-          <button onClick={onBack} className="glass-btn flex items-center gap-2 text-sm font-light">
+          <button
+            type="button"
+            onClick={onBack}
+            className="min-h-[44px] px-5 rounded-full border border-fg/12 bg-raised text-fg-2 hover:text-fg hover:bg-sunken inline-flex items-center justify-center gap-2 text-sm font-normal cursor-pointer transition-[background-color,border-color,color,transform] duration-200 ease-numera active:scale-[0.98]"
+          >
             <ArrowLeft size={16} />
             Voltar
           </button>
           <button
+            type="button"
             onClick={handleNext}
-            className="glass-btn glass-btn-primary flex-1 flex items-center justify-center gap-2 text-sm font-medium"
+            className="flex-1 min-h-[44px] px-6 rounded-full bg-accent text-accent-on hover:bg-accent-hover inline-flex items-center justify-center gap-2 text-sm font-medium cursor-pointer transition-[background-color,transform] duration-200 ease-numera active:scale-[0.98]"
           >
             Resultados
             <ArrowRight size={16} />

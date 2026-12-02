@@ -6,26 +6,44 @@ import {
   getYearSummaries,
   formatBRL,
   formatBRLShort,
-  formatPercent,
 } from '../../utils/calculations';
+import { NUMERA_EASE } from '../../constants/motion';
 
 // ─── KPI Card ────────────────────────────────────────────────────────────────
-function KPICard({ label, value, sub, accent, delay = 0 }) {
+const kpiContainerVariants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.07,
+      delayChildren: 0.08,
+    },
+  },
+};
+
+const kpiItemVariants = {
+  hidden: { opacity: 0, y: 14 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.44, ease: NUMERA_EASE },
+  },
+};
+
+function KPICard({ label, value, sub, positive }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay }}
-      className="glass-card rounded-2xl p-4 flex flex-col gap-1.5"
+      variants={kpiItemVariants}
+      className="glass-2 rounded-card p-4 sm:p-5 flex flex-col gap-1.5"
     >
-      <p className="text-xs text-white/30 font-light leading-tight">{label}</p>
+      <p className="text-xs text-fg-3 font-medium leading-tight">{label}</p>
       <p
-        className="text-lg md:text-xl font-semibold leading-tight"
-        style={{ color: accent ? '#00BFA5' : 'white' }}
+        className={`text-xl sm:text-2xl font-medium num leading-tight tracking-[-0.02em] ${
+          positive ? 'text-positive-fg' : 'text-fg'
+        }`}
       >
         {value}
       </p>
-      {sub && <p className="text-xs text-white/20 font-light">{sub}</p>}
+      {sub && <p className="text-xs text-fg-3 font-light num">{sub}</p>}
     </motion.div>
   );
 }
@@ -36,41 +54,54 @@ function PatrimonioChart({ rows, semMeses, taxaInflacao }) {
   const [tooltip, setTooltip] = useState(null);
 
   const W = 800;
-  const H = 200;
-  const PAD = { top: 16, right: 16, bottom: 32, left: 12 };
+  const H = 220;
+  const PAD = { top: 18, right: 16, bottom: 32, left: 12 };
 
   const n = rows.length;
 
   // Deflaciona pelo mês absoluto
-  const deflate = (nominal, mes) => nominal / Math.pow(1 + taxaInflacao, mes);
+  const deflate = useCallback(
+    (nominal, mes) => nominal / Math.pow(1 + taxaInflacao, mes),
+    [taxaInflacao]
+  );
 
-  const valoresInv = rows.map(r => deflate(r.patrimonioTotal, r.mes));
-  const valoresSem = semMeses.map(s => deflate(s.saldo, s.mes));
+  const valoresInv = useMemo(
+    () => rows.map((r) => deflate(r.patrimonioTotal, r.mes)),
+    [rows, deflate]
+  );
+  const valoresSem = useMemo(
+    () => semMeses.map((s) => deflate(s.saldo, s.mes)),
+    [semMeses, deflate]
+  );
 
-  const allValues = [...valoresInv, ...valoresSem].filter(v => isFinite(v) && v > 0);
-  const minVal = Math.max(0, Math.min(...allValues) * 0.95);
-  const maxVal = Math.max(...allValues) * 1.03;
+  const allValues = [...valoresInv, ...valoresSem].filter((v) => isFinite(v) && v > 0);
+  const minVal = allValues.length > 0 ? Math.max(0, Math.min(...allValues) * 0.95) : 0;
+  const maxVal = allValues.length > 0 ? Math.max(...allValues) * 1.03 : 1;
+  const span = Math.max(1, maxVal - minVal);
 
-  const toX = i => PAD.left + (i / Math.max(n - 1, 1)) * (W - PAD.left - PAD.right);
-  const toY = v => PAD.top + (1 - (v - minVal) / (maxVal - minVal)) * (H - PAD.top - PAD.bottom);
+  const toX = (i) => PAD.left + (i / Math.max(n - 1, 1)) * (W - PAD.left - PAD.right);
+  const toY = (v) => PAD.top + (1 - (v - minVal) / span) * (H - PAD.top - PAD.bottom);
 
-  const pts    = valoresInv.map((v, i) => ({ x: toX(i), y: toY(v) }));
+  const pts = valoresInv.map((v, i) => ({ x: toX(i), y: toY(v) }));
   const ptsSem = valoresSem.map((v, i) => ({ x: toX(i), y: toY(v) }));
 
   const linePath = pts.map((p, i) => (i === 0 ? `M${p.x},${p.y}` : `L${p.x},${p.y}`)).join(' ');
-  const areaPath = linePath + ` L${pts[pts.length - 1].x},${H - PAD.bottom} L${pts[0].x},${H - PAD.bottom} Z`;
-  const lineSem  = ptsSem
+  const areaPath =
+    pts.length > 0
+      ? linePath + ` L${pts[pts.length - 1].x},${H - PAD.bottom} L${pts[0].x},${H - PAD.bottom} Z`
+      : '';
+  const lineSem = ptsSem
     .filter((_, i) => isFinite(ptsSem[i].y) && valoresSem[i] > 0)
     .map((p, i) => (i === 0 ? `M${p.x},${p.y}` : `L${p.x},${p.y}`))
     .join(' ');
 
   // Labels eixo X adaptativos ao período total
   const xLabelIndices = useMemo(() => {
-    if (n <= 12)  return rows.map((_, i) => i);                                       // todo mês
-    if (n <= 36)  return rows.map((_, i) => i).filter(i => rows[i].mes % 3  === 0);  // a cada 3 m
-    if (n <= 120) return rows.map((_, i) => i).filter(i => rows[i].mes % 12 === 0);  // anual
-    if (n <= 300) return rows.map((_, i) => i).filter(i => rows[i].mes % 60 === 0);  // 5 anos
-    return          rows.map((_, i) => i).filter(i => rows[i].mes % 120 === 0);      // 10 anos
+    if (n <= 12) return rows.map((_, i) => i);
+    if (n <= 36) return rows.map((_, i) => i).filter((i) => rows[i].mes % 3 === 0);
+    if (n <= 120) return rows.map((_, i) => i).filter((i) => rows[i].mes % 12 === 0);
+    if (n <= 300) return rows.map((_, i) => i).filter((i) => rows[i].mes % 60 === 0);
+    return rows.map((_, i) => i).filter((i) => rows[i].mes % 120 === 0);
   }, [n, rows]);
 
   const formatXLabel = (i) => {
@@ -79,94 +110,153 @@ function PatrimonioChart({ rows, semMeses, taxaInflacao }) {
     return `${Math.round(mes / 12)}a`;
   };
 
-  const handleMouseMove = useCallback((e) => {
-    const rect = containerRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const relX = (e.clientX - rect.left) / rect.width;
-    const idx  = Math.max(0, Math.min(n - 1, Math.round(relX * (n - 1))));
-    const r    = rows[idx];
-    const s    = semMeses[idx];
-    const tipX = (pts[idx].x / W) * 100;
-    const pcInv = deflate(r.patrimonioTotal, r.mes);
-    const pcSem = s ? deflate(s.saldo, s.mes) : 0;
-    setTooltip({ relX: tipX, idx, mes: r.mes, ano: r.ano, pcInv, pcSem });
-  }, [rows, semMeses, pts, taxaInflacao, n]);
+  const handlePointerMove = useCallback(
+    (e) => {
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (!rect || n === 0) return;
+      const relX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const idx = Math.max(0, Math.min(n - 1, Math.round(relX * (n - 1))));
+      const r = rows[idx];
+      const s = semMeses[idx];
+      const tipX = (pts[idx].x / W) * 100;
+      const pcInv = deflate(r.patrimonioTotal, r.mes);
+      const pcSem = s ? deflate(s.saldo, s.mes) : 0;
+      setTooltip({ relX: tipX, idx, mes: r.mes, ano: r.ano, pcInv, pcSem });
+    },
+    [rows, semMeses, pts, deflate, n]
+  );
 
-  const handleMouseLeave = () => setTooltip(null);
+  const handlePointerLeave = () => setTooltip(null);
 
   return (
     <div className="w-full">
       {/* Legenda */}
-      <div className="flex items-center gap-5 mb-3">
-        <div className="flex items-center gap-1.5">
-          <div className="w-5 h-0.5 rounded" style={{ background: '#00BFA5' }} />
-          <span className="text-xs text-white/30 font-light">Com Investimento</span>
+      <div className="flex flex-wrap items-center gap-5 mb-3">
+        <div className="flex items-center gap-2">
+          <div className="w-5 h-0.5 rounded-full bg-chart-hi" />
+          <span className="text-xs text-fg-2 font-normal">Com Investimento</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <svg width="20" height="4"><line x1="0" y1="2" x2="20" y2="2" stroke="#777777" strokeWidth="1.5" strokeDasharray="5,3" /></svg>
-          <span className="text-xs text-white/30 font-light">Sem Investimento</span>
+        <div className="flex items-center gap-2">
+          <svg width="20" height="4" aria-hidden="true">
+            <line
+              x1="0"
+              y1="2"
+              x2="20"
+              y2="2"
+              stroke="rgb(var(--c-chart-plan))"
+              strokeWidth="1.5"
+              strokeDasharray="5,3"
+            />
+          </svg>
+          <span className="text-xs text-fg-3 font-normal">Sem Investimento</span>
         </div>
       </div>
 
       {/* Container com SVG + tooltip */}
       <div
         ref={containerRef}
-        className="w-full relative select-none"
+        className="w-full relative select-none touch-pan-y"
         style={{ height: H + 8 }}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
       >
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="w-full" style={{ height: H }}>
           <defs>
-            <linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#00BFA5" stopOpacity="0.2" />
-              <stop offset="100%" stopColor="#00BFA5" stopOpacity="0" />
+            <linearGradient id="numeraChartFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="rgb(var(--c-chart-hi))" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="rgb(var(--c-chart-hi))" stopOpacity="0" />
             </linearGradient>
           </defs>
 
-          {[0.25, 0.5, 0.75].map(pct => (
-            <line key={pct}
-              x1={PAD.left} y1={PAD.top + pct * (H - PAD.top - PAD.bottom)}
-              x2={W - PAD.right} y2={PAD.top + pct * (H - PAD.top - PAD.bottom)}
-              stroke="rgba(255,255,255,0.04)" strokeWidth="1"
+          {[0.25, 0.5, 0.75].map((pct) => (
+            <line
+              key={pct}
+              x1={PAD.left}
+              y1={PAD.top + pct * (H - PAD.top - PAD.bottom)}
+              x2={W - PAD.right}
+              y2={PAD.top + pct * (H - PAD.top - PAD.bottom)}
+              stroke="rgb(var(--c-ov) / 0.07)"
+              strokeWidth="1"
             />
           ))}
 
-          <path d={areaPath} fill="url(#cg)" />
-          <path d={linePath} stroke="#00BFA5" strokeWidth="2" fill="none"
-            style={{ filter: 'drop-shadow(0 0 4px rgba(0,191,165,0.4))' }} />
+          {areaPath && <path d={areaPath} fill="url(#numeraChartFill)" />}
+          {linePath && (
+            <path
+              d={linePath}
+              stroke="rgb(var(--c-chart-hi))"
+              strokeWidth="2"
+              fill="none"
+            />
+          )}
 
           {lineSem && (
-            <path d={lineSem} stroke="#777777" strokeWidth="1.5" fill="none" strokeDasharray="6,4" />
+            <path
+              d={lineSem}
+              stroke="rgb(var(--c-chart-plan))"
+              strokeWidth="1.5"
+              fill="none"
+              strokeDasharray="6,4"
+            />
           )}
 
-          {isFinite(toY(valoresInv[0])) && (
+          {pts.length > 0 && isFinite(toY(valoresInv[0])) && (
             <line
-              x1={PAD.left} y1={toY(valoresInv[0])}
-              x2={W - PAD.right} y2={toY(valoresInv[0])}
-              stroke="rgba(255,255,255,0.06)" strokeWidth="1" strokeDasharray="4,6"
+              x1={PAD.left}
+              y1={toY(valoresInv[0])}
+              x2={W - PAD.right}
+              y2={toY(valoresInv[0])}
+              stroke="rgb(var(--c-ov) / 0.1)"
+              strokeWidth="1"
+              strokeDasharray="4,6"
             />
           )}
 
           {tooltip && (
             <line
-              x1={pts[tooltip.idx].x} y1={PAD.top}
-              x2={pts[tooltip.idx].x} y2={H - PAD.bottom}
-              stroke="rgba(255,255,255,0.12)" strokeWidth="1" strokeDasharray="3,3"
+              x1={pts[tooltip.idx].x}
+              y1={PAD.top}
+              x2={pts[tooltip.idx].x}
+              y2={H - PAD.bottom}
+              stroke="rgb(var(--c-ov) / 0.22)"
+              strokeWidth="1"
+              strokeDasharray="3,3"
             />
           )}
           {tooltip && (
-            <circle cx={pts[tooltip.idx].x} cy={pts[tooltip.idx].y} r="4"
-              fill="#00BFA5" stroke="rgba(0,0,0,0.9)" strokeWidth="2" />
+            <circle
+              cx={pts[tooltip.idx].x}
+              cy={pts[tooltip.idx].y}
+              r="4.5"
+              fill="rgb(var(--c-chart-hi))"
+              stroke="rgb(var(--c-canvas))"
+              strokeWidth="2"
+            />
           )}
-          {tooltip && ptsSem[tooltip.idx] && isFinite(ptsSem[tooltip.idx].y) && valoresSem[tooltip.idx] > 0 && (
-            <circle cx={ptsSem[tooltip.idx].x} cy={ptsSem[tooltip.idx].y} r="3.5"
-              fill="#777777" stroke="rgba(0,0,0,0.9)" strokeWidth="2" />
-          )}
+          {tooltip &&
+            ptsSem[tooltip.idx] &&
+            isFinite(ptsSem[tooltip.idx].y) &&
+            valoresSem[tooltip.idx] > 0 && (
+              <circle
+                cx={ptsSem[tooltip.idx].x}
+                cy={ptsSem[tooltip.idx].y}
+                r="3.5"
+                fill="rgb(var(--c-chart-plan))"
+                stroke="rgb(var(--c-canvas))"
+                strokeWidth="2"
+              />
+            )}
 
-          {xLabelIndices.map(i => (
-            <text key={i} x={pts[i].x} y={H - 6} textAnchor="middle"
-              fill="rgba(255,255,255,0.18)" fontSize="10" fontFamily="Inter">
+          {xLabelIndices.map((i) => (
+            <text
+              key={i}
+              x={pts[i].x}
+              y={H - 6}
+              textAnchor="middle"
+              fill="rgb(var(--c-fg-3))"
+              fontSize="11"
+              fontFamily="Figtree, sans-serif"
+            >
               {formatXLabel(i)}
             </text>
           ))}
@@ -174,30 +264,29 @@ function PatrimonioChart({ rows, semMeses, taxaInflacao }) {
 
         {tooltip && (
           <div
-            className="absolute z-10 pointer-events-none px-3 py-2.5 rounded-xl text-xs"
+            className="glass-3 rounded-field absolute z-10 pointer-events-none px-3.5 py-2.5 text-xs whitespace-nowrap"
             style={{
               left: `${tooltip.relX}%`,
               top: 0,
               transform: tooltip.relX > 65 ? 'translateX(calc(-100% - 8px))' : 'translateX(8px)',
-              background: 'rgba(10,10,10,0.94)',
-              border: '1px solid rgba(255,255,255,0.1)',
-              backdropFilter: 'blur(8px)',
-              whiteSpace: 'nowrap',
             }}
           >
-            <p className="font-semibold text-white/50 mb-2">Mês {tooltip.mes} · Ano {tooltip.ano}</p>
+            <p className="font-medium text-fg-2 mb-2 num">
+              Mês {tooltip.mes} · Ano {tooltip.ano}
+            </p>
             <div className="flex items-center gap-2 mb-1">
-              <div className="w-2 h-2 rounded-full shrink-0" style={{ background: '#00BFA5' }} />
-              <span className="text-white/40 font-light">Com Investimento:</span>
-              <span className="text-white/80 font-semibold tabular-nums">{formatBRLShort(tooltip.pcInv)}</span>
+              <div className="w-2 h-2 rounded-full shrink-0 bg-chart-hi" />
+              <span className="text-fg-3 font-light">Com Investimento:</span>
+              <span className="text-fg font-semibold num">{formatBRLShort(tooltip.pcInv)}</span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full shrink-0" style={{ background: '#777777' }} />
-              <span className="text-white/40 font-light">Sem Investimento:</span>
-              {tooltip.pcSem > 0
-                ? <span className="text-white/80 font-semibold tabular-nums">{formatBRLShort(tooltip.pcSem)}</span>
-                : <span className="text-white/25 font-light">esgotado</span>
-              }
+              <div className="w-2 h-2 rounded-full shrink-0 bg-chart-plan" />
+              <span className="text-fg-3 font-light">Sem Investimento:</span>
+              {tooltip.pcSem > 0 ? (
+                <span className="text-fg font-semibold num">{formatBRLShort(tooltip.pcSem)}</span>
+              ) : (
+                <span className="text-negative-fg font-normal">esgotado</span>
+              )}
             </div>
           </div>
         )}
@@ -210,59 +299,76 @@ function PatrimonioChart({ rows, semMeses, taxaInflacao }) {
 function TabelaMensal({ yearSummaries, rowsByYear }) {
   return (
     <div>
-      <p className="text-xs text-white/25 font-light mb-3">Detalhamento Mensal</p>
-      {/* overflow-x para scroll horizontal, max-h para rolagem vertical */}
-      <div className="overflow-x-auto">
-        <div style={{ maxHeight: 520, overflowY: 'auto' }}>
-          <table className="w-full text-left border-collapse whitespace-nowrap">
-            <thead className="sticky top-0 z-10" style={{ background: 'rgba(0,0,0,0.95)' }}>
-              <tr className="border-b border-white/10 text-white/50 text-[10px] uppercase tracking-wider">
-                <th className="py-3 px-2 font-medium">Ano</th>
-                <th className="py-3 px-2 font-medium">Mês</th>
-                <th className="py-3 px-2 font-medium text-right">Saldo Investido</th>
-                <th className="py-3 px-2 font-medium text-right">Rendimento Bruto</th>
-                <th className="py-3 px-2 font-medium text-right">Imposto</th>
-                <th className="py-3 px-2 font-medium text-right">Reposição da Inflação</th>
-                <th className="py-3 px-2 font-medium text-right">Rendimento Real</th>
-                <th className="py-3 px-2 font-medium text-right">Custo Mensal</th>
-                <th className="py-3 px-2 font-medium text-right">Aquisições</th>
-                <th className="py-3 px-2 font-medium text-right">Patrimônio Total</th>
-              </tr>
-            </thead>
-            <tbody className="text-sm text-white/80">
-              {yearSummaries.map(summary => {
-                const meses = rowsByYear[summary.ano] || [];
-                return meses.map((r, i) => (
-                  <tr
-                    key={`${summary.ano}-${r.mes}`}
-                    className="border-b border-white/5 hover:bg-white/5 transition-colors"
-                  >
-                    {/* Ano: exibe apenas na primeira linha do grupo */}
-                    {i === 0 ? (
-                      <td
-                        className="py-2 px-2 text-xs font-semibold align-top pt-3"
-                        rowSpan={meses.length}
-                        style={{ color: '#00BFA5' }}
-                      >
-                        {summary.ano}
+      <p className="label-ui text-fg-3 mb-3">Detalhamento Mensal</p>
+      <div className="glass-2 rounded-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <div className="max-h-[520px] overflow-y-auto">
+            <table className="w-full text-left border-collapse whitespace-nowrap">
+              <thead className="sticky top-0 z-10 bg-raised/95 backdrop-blur-md border-b border-fg/10">
+                <tr className="text-fg-3 text-[11px] uppercase tracking-[0.08em]">
+                  <th className="py-3 px-3 font-medium">Ano</th>
+                  <th className="py-3 px-3 font-medium">Mês</th>
+                  <th className="py-3 px-3 font-medium text-right">Saldo Investido</th>
+                  <th className="py-3 px-3 font-medium text-right">Rendimento Bruto</th>
+                  <th className="py-3 px-3 font-medium text-right">Imposto</th>
+                  <th className="py-3 px-3 font-medium text-right">Reposição da Inflação</th>
+                  <th className="py-3 px-3 font-medium text-right">Rendimento Real</th>
+                  <th className="py-3 px-3 font-medium text-right">Custo Mensal</th>
+                  <th className="py-3 px-3 font-medium text-right">Aquisições</th>
+                  <th className="py-3 px-3 font-medium text-right">Patrimônio Total</th>
+                </tr>
+              </thead>
+              <tbody className="text-sm text-fg-2">
+                {yearSummaries.map((summary) => {
+                  const meses = rowsByYear[summary.ano] || [];
+                  return meses.map((r, i) => (
+                    <tr
+                      key={`${summary.ano}-${r.mes}`}
+                      className="border-b border-fg/6 hover:bg-sunken/55 transition-[background-color] duration-150 ease-numera"
+                    >
+                      {i === 0 ? (
+                        <td
+                          className="py-2.5 px-3 text-xs font-semibold text-fg num align-top pt-3"
+                          rowSpan={meses.length}
+                        >
+                          {summary.ano}
+                        </td>
+                      ) : null}
+                      <td className="py-2.5 px-3 text-fg-3 text-xs num">{r.mes}</td>
+                      <td className="py-2.5 px-3 text-right text-fg num">
+                        {formatBRL(r.saldoInvestimentos)}
                       </td>
-                    ) : null}
-                    <td className="py-2 px-2 text-white/25 text-xs">{r.mes}</td>
-                    <td className="py-2 px-2 text-right">{formatBRL(r.saldoInvestimentos)}</td>
-                    <td className="py-2 px-2 text-right" style={{ color: 'rgba(0,191,165,0.7)' }}>+{formatBRL(r.rendimentoBruto)}</td>
-                    <td className="py-2 px-2 text-right" style={{ color: 'rgba(255,100,100,0.7)' }}>-{formatBRL(r.imposto)}</td>
-                    <td className="py-2 px-2 text-right text-white/20">{formatBRL(r.reposicaoInflacao)}</td>
-                    <td className="py-2 px-2 text-right text-white/20">{formatBRL(r.rendimentoLiquido)}</td>
-                    <td className="py-2 px-2 text-right" style={{ color: 'rgba(255,100,100,0.7)' }}>-{formatBRL(r.custoMensal)}</td>
-                    <td className="py-2 px-2 text-right" style={{ color: r.compras > 0 ? 'rgba(255,100,100,0.7)' : 'rgba(255,255,255,0.15)' }}>
-                      {r.compras > 0 ? `-${formatBRL(r.compras)}` : '—'}
-                    </td>
-                    <td className="py-2 px-2 text-right font-semibold" style={{ color: '#00BFA5' }}>{formatBRL(r.patrimonioTotal)}</td>
-                  </tr>
-                ));
-              })}
-            </tbody>
-          </table>
+                      <td className="py-2.5 px-3 text-right text-positive-fg num">
+                        +{formatBRL(r.rendimentoBruto)}
+                      </td>
+                      <td className="py-2.5 px-3 text-right text-negative-fg num">
+                        −{formatBRL(r.imposto)}
+                      </td>
+                      <td className="py-2.5 px-3 text-right text-fg-3 num">
+                        {formatBRL(r.reposicaoInflacao)}
+                      </td>
+                      <td className="py-2.5 px-3 text-right text-fg-2 num">
+                        {formatBRL(r.rendimentoLiquido)}
+                      </td>
+                      <td className="py-2.5 px-3 text-right text-negative-fg num">
+                        −{formatBRL(r.custoMensal)}
+                      </td>
+                      <td
+                        className={`py-2.5 px-3 text-right num ${
+                          r.compras > 0 ? 'text-negative-fg' : 'text-fg-4'
+                        }`}
+                      >
+                        {r.compras > 0 ? `−${formatBRL(r.compras)}` : '—'}
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-semibold text-positive-fg num">
+                        {formatBRL(r.patrimonioTotal)}
+                      </td>
+                    </tr>
+                  ));
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
@@ -270,9 +376,9 @@ function TabelaMensal({ yearSummaries, rowsByYear }) {
 }
 
 const PERIODOS = [
-  { label: '1 ano',  value: 12  },
-  { label: '3 anos',  value: 36  },
-  { label: '5 anos',  value: 60  },
+  { label: '1 ano', value: 12 },
+  { label: '3 anos', value: 36 },
+  { label: '5 anos', value: 60 },
   { label: '10 anos', value: 120 },
   { label: '20 anos', value: 240 },
   { label: '30 anos', value: 360 },
@@ -284,10 +390,9 @@ const PERIODOS = [
 export default function Step5Projecao({ data, onBack, onReset }) {
   const [totalMeses, setTotalMeses] = useState(data.totalMeses ?? 360);
 
-  // Dados efetivos: substitui totalMeses pelo estado local
   const effectiveData = useMemo(() => ({ ...data, totalMeses }), [data, totalMeses]);
 
-  const rows         = useMemo(() => calculateProjection(effectiveData), [effectiveData]);
+  const rows = useMemo(() => calculateProjection(effectiveData), [effectiveData]);
   const yearSummaries = useMemo(() => getYearSummaries(rows), [rows]);
 
   const rowsByYear = useMemo(() => {
@@ -299,13 +404,12 @@ export default function Step5Projecao({ data, onBack, onReset }) {
     return m;
   }, [rows]);
 
-  // Cenário sem investimento: gasto linear mês a mês (dados mensais para o gráfico)
   const semMeses = useMemo(() => {
     const compras = effectiveData.compras || [];
     let saldo = effectiveData.premio;
     const months = [];
     for (let mes = 1; mes <= totalMeses; mes++) {
-      const comprasMes = compras.filter(c => c.mes === mes).reduce((s, c) => s + c.valor, 0);
+      const comprasMes = compras.filter((c) => c.mes === mes).reduce((s, c) => s + c.valor, 0);
       saldo = Math.max(0, saldo - effectiveData.custoMensal - comprasMes);
       months.push({ mes, saldo });
     }
@@ -314,116 +418,130 @@ export default function Step5Projecao({ data, onBack, onReset }) {
 
   if (!rows || rows.length === 0) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-white/30 text-sm">Dados insuficientes para gerar a projeção.</p>
+      <div className="flex-1 flex flex-col items-center justify-center px-6 py-16 gap-4">
+        <p className="text-fg-2 text-sm">Dados insuficientes para gerar a projeção.</p>
+        <button
+          type="button"
+          onClick={onBack}
+          className="min-h-[44px] px-5 rounded-full border border-fg/12 bg-raised text-fg-2 hover:text-fg hover:bg-sunken inline-flex items-center gap-2 text-sm cursor-pointer transition-[background-color,color] duration-200 ease-numera"
+        >
+          <ArrowLeft size={15} />
+          Voltar
+        </button>
       </div>
     );
   }
 
-  const anoFinal      = yearSummaries[yearSummaries.length - 1];
-  const crescimentoFinal = anoFinal ? (anoFinal.patrimonioFinal / effectiveData.premio) - 1 : 0;
-  const poderCompraHoje  = anoFinal
+  const anoFinal = yearSummaries[yearSummaries.length - 1];
+  const poderCompraHoje = anoFinal
     ? anoFinal.patrimonioFinal / Math.pow(1 + effectiveData.taxaInflacao, totalMeses)
     : 0;
   const totalAnos = Math.round(totalMeses / 12);
 
   return (
-    <div className="min-h-screen px-4 md:px-6 pt-24 pb-16">
+    <div className="flex-1 px-4 sm:px-6 py-8 md:py-12">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="mb-7"
+          transition={{ duration: 0.44, ease: NUMERA_EASE }}
+          className="mb-6"
         >
-          <p className="text-xs font-medium tracking-widest uppercase text-white/25 mb-2">
+          <p className="label-ui text-fg-3 mb-2 num">
             Sua projeção para {totalAnos} anos
           </p>
-          <h2 className="text-2xl md:text-3xl font-light text-white leading-tight">
-            Jornada <span className="shimmer-teal font-medium">Patrimonial</span>
+          <h2 className="text-2xl sm:text-3xl font-light text-fg leading-tight tracking-[-0.02em]">
+            Jornada <span className="font-semibold">Patrimonial</span>
           </h2>
         </motion.div>
 
         {/* Período de projeção */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.08 }}
-          className="flex flex-wrap items-center gap-2 mb-5"
+          transition={{ duration: 0.44, delay: 0.06, ease: NUMERA_EASE }}
+          className="flex flex-wrap items-center gap-2 mb-6"
         >
-          <span className="text-xs text-white/25 font-light mr-1">Período:</span>
-          {PERIODOS.map(p => (
-            <button
-              key={p.value}
-              onClick={() => setTotalMeses(p.value)}
-              className="px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-300"
-              style={{
-                background: totalMeses === p.value ? 'rgba(0,191,165,0.14)' : 'rgba(255,255,255,0.04)',
-                border: `1px solid ${totalMeses === p.value ? 'rgba(0,191,165,0.35)' : 'rgba(255,255,255,0.07)'}`,
-                color: totalMeses === p.value ? '#00BFA5' : 'rgba(255,255,255,0.4)',
-              }}
-            >
-              {p.label}
-            </button>
-          ))}
+          <span className="text-xs text-fg-3 font-medium mr-1">Período:</span>
+          {PERIODOS.map((p) => {
+            const active = totalMeses === p.value;
+            return (
+              <button
+                key={p.value}
+                type="button"
+                onClick={() => setTotalMeses(p.value)}
+                className={`min-h-[44px] px-3.5 rounded-full text-xs font-medium num border cursor-pointer transition-[background-color,border-color,color,transform] duration-200 ease-numera active:scale-[0.98] ${
+                  active
+                    ? 'bg-accent text-accent-on border-accent'
+                    : 'bg-raised text-fg-2 border-fg/10 hover:text-fg hover:border-fg/20'
+                }`}
+              >
+                {p.label}
+              </button>
+            );
+          })}
         </motion.div>
 
-        {/* KPI cards — 3 cartões */}
-        <div className="grid grid-cols-3 gap-2.5 mb-5">
+        {/* KPI cards — 3 cartões com stagger */}
+        <motion.div
+          variants={kpiContainerVariants}
+          initial="hidden"
+          animate="visible"
+          className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5"
+        >
           <KPICard
             label="Prêmio Ganho"
             value={formatBRLShort(effectiveData.premio)}
-            delay={0.05}
           />
           <KPICard
             label={`Patrimônio em ${totalAnos} anos`}
-            value={anoFinal ? formatBRLShort(anoFinal.patrimonioFinal) : '—'}            accent
-            delay={0.1}
+            value={anoFinal ? formatBRLShort(anoFinal.patrimonioFinal) : '—'}
+            positive
           />
           <KPICard
             label="Poder de Compra (Comparado a Hoje)"
             value={formatBRLShort(poderCompraHoje)}
-            accent
-            delay={0.15}
+            positive
           />
-        </div>
+        </motion.div>
 
         {/* Gráfico */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.22 }}
-          className="glass-card rounded-2xl p-5 mb-5"
+          transition={{ duration: 0.48, delay: 0.18, ease: NUMERA_EASE }}
+          className="glass-2 rounded-card p-5 mb-6"
         >
           <div className="flex items-start justify-between mb-4">
-            <div>
-              <p className="text-xs text-white/25 font-light mb-0.5">Evolução do Poder de Compra</p>
-            </div>
+            <p className="label-ui text-fg-3">Evolução do Poder de Compra</p>
           </div>
-          <PatrimonioChart rows={rows} semMeses={semMeses} taxaInflacao={effectiveData.taxaInflacao} />
+          <PatrimonioChart
+            rows={rows}
+            semMeses={semMeses}
+            taxaInflacao={effectiveData.taxaInflacao}
+          />
         </motion.div>
 
-        {/* Tabela paginada */}
+        {/* Tabela mensal */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.32 }}
-          className="mb-8"
+          transition={{ duration: 0.48, delay: 0.24, ease: NUMERA_EASE }}
+          className="mb-6"
         >
           <TabelaMensal yearSummaries={yearSummaries} rowsByYear={rowsByYear} />
         </motion.div>
 
         {/* Nota metodológica */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.38 }}
-          className="p-4 rounded-xl mb-7"
-          style={{ background: 'rgba(255,255,255,0.015)', border: '1px solid rgba(255,255,255,0.05)' }}
+          transition={{ duration: 0.44, delay: 0.28, ease: NUMERA_EASE }}
+          className="glass-1 rounded-card p-4 mb-7"
         >
-          <p className="text-xs text-white/20 font-light leading-relaxed">
-            <span className="text-white/30 font-medium">Metodologia:</span> O prêmio integral é aplicado
+          <p className="text-xs text-fg-2 font-light leading-relaxed">
+            <span className="text-fg font-medium">Metodologia:</span> O prêmio integral é aplicado
             em investimentos desde o mês 1. A cada mês, o rendimento bruto acumula integralmente; o
             custo mensal e as compras saem diretamente dos investimentos com IR pela tabela regressiva
             brasileira (22,5% → 15% conforme tempo de aplicação). A reposição da inflação é
@@ -434,16 +552,24 @@ export default function Step5Projecao({ data, onBack, onReset }) {
 
         {/* Ações */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.42 }}
+          transition={{ duration: 0.44, delay: 0.32, ease: NUMERA_EASE }}
           className="flex flex-col sm:flex-row gap-3"
         >
-          <button onClick={onBack} className="glass-btn flex items-center justify-center gap-2 text-sm font-light">
+          <button
+            type="button"
+            onClick={onBack}
+            className="min-h-[44px] px-6 rounded-full border border-fg/12 bg-raised text-fg-2 hover:text-fg hover:bg-sunken inline-flex items-center justify-center gap-2 text-sm font-normal cursor-pointer transition-[background-color,border-color,color,transform] duration-200 ease-numera active:scale-[0.98]"
+          >
             <ArrowLeft size={15} />
             Ajustar
           </button>
-          <button onClick={onReset} className="glass-btn flex items-center justify-center gap-2 text-sm font-light">
+          <button
+            type="button"
+            onClick={onReset}
+            className="min-h-[44px] px-6 rounded-full bg-accent text-accent-on hover:bg-accent-hover inline-flex items-center justify-center gap-2 text-sm font-medium cursor-pointer transition-[background-color,transform] duration-200 ease-numera active:scale-[0.98]"
+          >
             <RotateCcw size={15} />
             Recomeçar
           </button>

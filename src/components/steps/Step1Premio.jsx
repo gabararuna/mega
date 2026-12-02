@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, ArrowLeft, DollarSign, Info } from 'lucide-react';
-import { formatBRL } from '../../utils/calculations';
+import { ArrowRight, ArrowLeft, Info } from 'lucide-react';
+import { NUMERA_EASE } from '../../constants/motion';
 
 const QUICK_VALUES = [
   { label: 'R$ 10M', value: 15_000_000 },
@@ -32,8 +32,7 @@ export default function Step1Premio({ data, onNext, onBack }) {
   const isValid = premio >= 100_000;
 
   const handleChange = (e) => {
-    const raw = e.target.value;
-    setInputValue(formatInputValue(raw));
+    setInputValue(formatInputValue(e.target.value));
   };
 
   const handleQuick = (value) => {
@@ -45,22 +44,20 @@ export default function Step1Premio({ data, onNext, onBack }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-start md:justify-center px-5 md:px-6 pt-20 md:pt-24 pb-8 md:pb-12">
+    <div className="flex-1 flex flex-col items-center justify-start md:justify-center px-4 sm:px-6 py-8 md:py-12">
       <div className="w-full max-w-lg mx-auto">
         {/* Header */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="mb-6 md:mb-10"
+          transition={{ duration: 0.44, ease: NUMERA_EASE }}
+          className="mb-6 md:mb-8"
         >
-          <p className="text-xs font-medium tracking-widest uppercase text-white/25 mb-2 md:mb-3">
-            Passo 1 de 5
-          </p>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-light text-white mb-2 md:mb-3 leading-tight">
-            Qual o valor do <span className="shimmer-teal font-semibold">prêmio</span>?
+          <p className="label-ui text-fg-3 mb-2.5">Passo 1 de 5</p>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-light text-fg mb-2.5 leading-tight tracking-[-0.02em]">
+            Qual o valor do <span className="font-semibold">prêmio</span>?
           </h2>
-          <p className="text-sm font-light text-white/35 leading-relaxed">
+          <p className="text-sm font-light text-fg-2 leading-relaxed">
             Informe o valor total do prêmio recebido. Usaremos isso como
             ponto de partida para calcular sua projeção patrimonial.
           </p>
@@ -68,37 +65,26 @@ export default function Step1Premio({ data, onNext, onBack }) {
 
         {/* Input principal */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="mb-4 md:mb-6"
+          transition={{ duration: 0.44, delay: 0.08, ease: NUMERA_EASE }}
+          className="mb-5"
         >
           <div
-            className="flex items-center gap-3 md:gap-4 rounded-2xl p-4 md:p-5"
-            style={{
-              background: isValid
-                ? 'rgba(0,191,165,0.05)'
-                : 'rgba(255,255,255,0.03)',
-              border: `1px solid ${isValid ? 'rgba(0,191,165,0.3)' : 'rgba(255,255,255,0.08)'}`,
-              transition: 'all 0.3s ease',
-            }}
+            className={`glass-2 rounded-card p-4 sm:p-5 flex items-center gap-3.5 transition-[border-color,background-color] duration-200 ease-numera ${
+              isValid ? 'border-fg/22' : 'border-fg/10'
+            }`}
           >
             <div
-              className="flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-xl shrink-0"
-              style={{
-                background: isValid
-                  ? 'rgba(0,191,165,0.15)'
-                  : 'rgba(255,255,255,0.05)',
-                border: `1px solid ${isValid ? 'rgba(0,191,165,0.3)' : 'rgba(255,255,255,0.08)'}`,
-              }}
+              className={`flex items-center justify-center w-10 h-10 rounded-icon border shrink-0 transition-[background-color,border-color,color] duration-200 ease-numera ${
+                isValid
+                  ? 'bg-positive/12 border-positive/30 text-positive-fg'
+                  : 'bg-sunken border-fg/10 text-fg-3'
+              }`}
             >
-              <span
-                className="text-sm font-semibold"
-                style={{ color: isValid ? '#00BFA5' : 'rgba(255,255,255,0.3)' }}
-              >
-                R$
-              </span>
+              <span className="text-sm font-semibold">R$</span>
             </div>
+
             <input
               type="text"
               inputMode="numeric"
@@ -106,15 +92,17 @@ export default function Step1Premio({ data, onNext, onBack }) {
               value={inputValue}
               onChange={handleChange}
               autoFocus
-              className="flex-1 min-w-0 bg-transparent text-2xl md:text-3xl font-light text-white outline-none placeholder-white/15"
-              style={{ letterSpacing: '-0.02em' }}
+              aria-label="Valor do prêmio em reais"
+              className="flex-1 min-w-0 min-h-[44px] bg-transparent text-2xl sm:text-3xl font-light text-fg num outline-none placeholder:text-fg-4 tracking-[-0.02em]"
             />
+
             {isValid && (
               <motion.div
-                initial={{ opacity: 0, scale: 0.8 }}
+                initial={{ opacity: 0, scale: 0.75 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="w-2 h-2 rounded-full shrink-0"
-                style={{ background: '#00BFA5', boxShadow: '0 0 6px rgba(0,191,165,0.6)' }}
+                transition={{ duration: 0.24, ease: NUMERA_EASE }}
+                className="w-2 h-2 rounded-full bg-positive shrink-0"
+                aria-hidden="true"
               />
             )}
           </div>
@@ -122,49 +110,41 @@ export default function Step1Premio({ data, onNext, onBack }) {
 
         {/* Quick values */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="mb-5 md:mb-8"
+          transition={{ duration: 0.44, delay: 0.14, ease: NUMERA_EASE }}
+          className="mb-6"
         >
           <div className="flex flex-wrap gap-2">
-            {QUICK_VALUES.map((qv) => (
-              <button
-                key={qv.value}
-                onClick={() => handleQuick(qv.value)}
-                className="px-3 md:px-4 py-2 rounded-full text-xs font-medium transition-all duration-300"
-                style={{
-                  background:
-                    premio === qv.value
-                      ? 'rgba(0,191,165,0.15)'
-                      : 'rgba(255,255,255,0.04)',
-                  border: `1px solid ${
-                    premio === qv.value
-                      ? 'rgba(0,191,165,0.35)'
-                      : 'rgba(255,255,255,0.08)'
-                  }`,
-                  color: premio === qv.value ? '#00BFA5' : 'rgba(255,255,255,0.45)',
-                }}
-              >
-                {qv.label}
-              </button>
-            ))}
+            {QUICK_VALUES.map((qv) => {
+              const active = premio === qv.value;
+              return (
+                <button
+                  key={qv.value}
+                  type="button"
+                  onClick={() => handleQuick(qv.value)}
+                  className={`min-h-[44px] px-4 rounded-full text-xs font-medium num border cursor-pointer transition-[background-color,border-color,color,transform] duration-200 ease-numera active:scale-[0.98] ${
+                    active
+                      ? 'bg-accent text-accent-on border-accent'
+                      : 'bg-raised text-fg-2 border-fg/10 hover:text-fg hover:border-fg/20'
+                  }`}
+                >
+                  {qv.label}
+                </button>
+              );
+            })}
           </div>
         </motion.div>
 
         {/* Info box */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-          className="mb-6 md:mb-10 flex gap-3 p-3 md:p-4 rounded-xl"
-          style={{
-            background: 'rgba(255,255,255,0.02)',
-            border: '1px solid rgba(255,255,255,0.06)',
-          }}
+          transition={{ duration: 0.44, delay: 0.2, ease: NUMERA_EASE }}
+          className="mb-8 glass-1 rounded-field p-4 flex gap-3 items-start"
         >
-          <Info size={14} className="shrink-0 mt-0.5" style={{ color: 'rgba(0,191,165,0.6)' }} />
-          <p className="text-xs text-white/30 font-light leading-relaxed">
+          <Info size={16} className="shrink-0 mt-0.5 text-info-fg" aria-hidden="true" />
+          <p className="text-xs text-fg-2 font-light leading-relaxed">
             No Brasil, prêmios da Mega-Sena são isentos de IR. No entanto, os
             rendimentos dos investimentos seguem a tabela regressiva: de
             22,5% (curto prazo) até 15% (acima de 2 anos).
@@ -173,19 +153,24 @@ export default function Step1Premio({ data, onNext, onBack }) {
 
         {/* Navigation */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.4 }}
+          transition={{ duration: 0.44, delay: 0.26, ease: NUMERA_EASE }}
           className="flex gap-3"
         >
-          <button onClick={onBack} className="glass-btn flex items-center gap-2 text-sm font-light">
+          <button
+            type="button"
+            onClick={onBack}
+            className="min-h-[44px] px-5 rounded-full border border-fg/12 bg-raised text-fg-2 hover:text-fg hover:bg-sunken inline-flex items-center justify-center gap-2 text-sm font-normal cursor-pointer transition-[background-color,border-color,color,transform] duration-200 ease-numera active:scale-[0.98]"
+          >
             <ArrowLeft size={16} />
             Voltar
           </button>
           <button
+            type="button"
             onClick={handleNext}
             disabled={!isValid}
-            className="glass-btn glass-btn-primary flex-1 flex items-center justify-center gap-2 text-sm font-medium"
+            className="flex-1 min-h-[44px] px-6 rounded-full bg-accent text-accent-on hover:bg-accent-hover disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 text-sm font-medium cursor-pointer transition-[background-color,transform,opacity] duration-200 ease-numera active:scale-[0.98]"
           >
             Próximo
             <ArrowRight size={16} />
