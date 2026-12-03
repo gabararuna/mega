@@ -20,7 +20,7 @@ export function getIRRate(mes) {
  * - "Saldo Invest." exibido na tabela = saldo no INÍCIO do mês (antes das operações).
  *   No mês 1, esse valor é o prêmio integral.
  * - A cada mês, o rendimento bruto é adicionado ao saldo.
- * - A reposição da inflação é INFORMATIVA — mostra o quanto do rendimento é apenas
+ * - A reposição da inflação é INFORMATIVA e mostra o quanto do rendimento é apenas
  *   reposição inflacionária, mas NÃO é debitada do saldo.
  * - O IR incide sobre TUDO que sai dos investimentos naquele mês:
  *     custoMensal + comprasMes
@@ -63,10 +63,10 @@ export function calculateProjection(params) {
     // ── Saldo inicial do mês (é o que aparece na coluna "Saldo Invest.") ────
     const saldoInicialMes = saldoCorrente;
 
-    // ── Rendimento bruto (acumula integralmente — sem desconto de IR) ────────
+    // Rendimento bruto (acumula integralmente, sem desconto de IR)
     const rendimentoBruto = saldoInicialMes * Number(taxaRendimento);
 
-    // ── Inflação: INFORMATIVO — representa o quanto do rendimento é apenas
+    // Inflação: INFORMATIVO, representa o quanto do rendimento é apenas
     //    reposição da perda inflacionária. Não é debitado do saldo. ───────────
     const reposicaoInflacao = saldoInicialMes * Number(taxaInflacao);
     const rendimentoLiquido = rendimentoBruto - reposicaoInflacao; // ganho real (informativo)
@@ -138,7 +138,7 @@ export function getYearSummaries(rows) {
 /** Formata valor em BRL sem centavos */
 export function formatBRL(value) {
   const v = Number(value);
-  if (isNaN(v)) return 'R$ —';
+  if (isNaN(v)) return 'R$ -';
   return new Intl.NumberFormat('pt-BR', {
     style:                 'currency',
     currency:              'BRL',
@@ -150,7 +150,7 @@ export function formatBRL(value) {
 /** Formata valor abreviado (T = trilhões, B = bilhões, M = milhões, K = milhares) */
 export function formatBRLShort(value) {
   const v = Number(value);
-  if (isNaN(v)) return 'R$ —';
+  if (isNaN(v)) return 'R$ -';
   if (Math.abs(v) >= 1_000_000_000_000)
     return `R$ ${(v / 1_000_000_000_000).toFixed(1).replace('.', ',')}T`;
   if (Math.abs(v) >= 1_000_000_000)
@@ -165,6 +165,6 @@ export function formatBRLShort(value) {
 /** Formata percentual a partir de decimal (ex: 0.15 → "15,00%") */
 export function formatPercent(value) {
   const v = Number(value);
-  if (isNaN(v)) return '—';
+  if (isNaN(v)) return '-';
   return `${(v * 100).toFixed(2).replace('.', ',')}%`;
 }

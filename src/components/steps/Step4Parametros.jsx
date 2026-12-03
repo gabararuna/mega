@@ -170,10 +170,10 @@ export default function Step4Parametros({ data, onNext, onBack }) {
           className="mb-6"
         >
           <p className="label-ui text-fg-3 mb-2.5">Passo 4 de 5</p>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-light text-fg mb-2.5 leading-tight tracking-[-0.02em]">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-light text-fg mb-2.5 leading-tight tracking-[-0.02em] max-w-[26ch] text-balance">
             <span className="font-semibold">Parâmetros</span> Financeiros
           </h2>
-          <p className="text-sm font-light text-fg-2 leading-relaxed">
+          <p className="text-sm font-light text-fg-2 leading-relaxed max-w-[52ch] text-pretty">
             Ajuste as taxas de rendimento e inflação. Os valores padrão refletem
             o cenário brasileiro atual.
           </p>
@@ -352,7 +352,7 @@ export default function Step4Parametros({ data, onNext, onBack }) {
             onClick={handleNext}
             className="flex-1 min-h-[44px] px-6 rounded-full bg-accent text-accent-on hover:bg-accent-hover inline-flex items-center justify-center gap-2 text-sm font-medium cursor-pointer transition-[background-color,transform] duration-200 ease-numera active:scale-[0.98]"
           >
-            Resultados
+            Projetar minha renda mensal
             <ArrowRight size={16} />
           </button>
         </motion.div>

@@ -48,7 +48,7 @@ function KPICard({ label, value, sub, positive }) {
   );
 }
 
-// ─── Gráfico SVG — poder de compra, pontos mensais ───────────────────────────
+// Gráfico SVG: poder de compra, pontos mensais
 function PatrimonioChart({ rows, semMeses, taxaInflacao }) {
   const containerRef = useRef(null);
   const [tooltip, setTooltip] = useState(null);
@@ -451,7 +451,7 @@ export default function Step5Projecao({ data, onBack, onReset }) {
           <p className="label-ui text-fg-3 mb-2 num">
             Sua projeção para {totalAnos} anos
           </p>
-          <h2 className="text-2xl sm:text-3xl font-light text-fg leading-tight tracking-[-0.02em]">
+          <h2 className="text-2xl sm:text-3xl font-light text-fg leading-tight tracking-[-0.02em] max-w-[26ch] text-balance">
             Jornada <span className="font-semibold">Patrimonial</span>
           </h2>
         </motion.div>
@@ -483,7 +483,7 @@ export default function Step5Projecao({ data, onBack, onReset }) {
           })}
         </motion.div>
 
-        {/* KPI cards — 3 cartões com stagger */}
+        {/* KPI cards: 3 cartões com stagger */}
         <motion.div
           variants={kpiContainerVariants}
           initial="hidden"

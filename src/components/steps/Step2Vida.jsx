@@ -144,11 +144,11 @@ export default function Step2Vida({ data, onNext, onBack }) {
           className="mb-6"
         >
           <p className="label-ui text-fg-3 mb-2.5">Passo 2 de 5</p>
-          <h2 className="text-2xl sm:text-3xl font-light text-fg mb-2 leading-tight tracking-[-0.02em]">
+          <h2 className="text-2xl sm:text-3xl font-light text-fg mb-2 leading-tight tracking-[-0.02em] max-w-[26ch] text-balance">
             Qual será o seu <span className="font-semibold">custo mensal</span>?
           </h2>
-          <p className="text-sm font-light text-fg-2 leading-relaxed">
-            Informe o total de gastos mensais com o novo estilo de vida.
+          <p className="text-sm font-light text-fg-2 leading-relaxed max-w-[52ch] text-pretty">
+            Some os gastos mensais do novo padrão de vida para medir o fôlego do patrimônio.
             Você pode detalhar por categoria ou informar um valor único.
           </p>
         </motion.div>
@@ -293,15 +293,13 @@ export default function Step2Vida({ data, onNext, onBack }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.3, ease: NUMERA_EASE }}
-            className="mb-8 glass-1 rounded-field p-3.5 flex gap-3"
+            className="mb-8 glass-1 rounded-field p-3.5"
           >
-            <div className="w-0.5 rounded-full bg-positive shrink-0" aria-hidden="true" />
-            <p className="text-xs text-fg-2 font-light leading-relaxed">
+            <p className="text-xs text-fg-2 font-light leading-relaxed text-pretty">
               Com <span className="num text-fg font-medium">{formatBRL(data.premio)}</span> e custo de{' '}
               <span className="num text-fg font-medium">{formatBRL(custoTotal)}/mês</span>,
               o prêmio duraria{' '}
-              <span className="text-fg font-medium num">{anosReserva} anos</span> sem
-              sem rendimento. Com o saldo rendendo acima dos saques, o patrimônio dura mais tempo.
+              <span className="text-fg font-medium num">{anosReserva} anos</span> sem rendimento. Com o saldo rendendo acima dos saques, o patrimônio dura mais tempo.
             </p>
           </motion.div>
         )}
@@ -327,7 +325,7 @@ export default function Step2Vida({ data, onNext, onBack }) {
             disabled={!isValid}
             className="flex-1 min-h-[44px] px-6 rounded-full bg-accent text-accent-on hover:bg-accent-hover disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 text-sm font-medium cursor-pointer transition-[background-color,transform,opacity] duration-200 ease-numera active:scale-[0.98]"
           >
-            Próximo
+            Planejar aquisições
             <ArrowRight size={15} />
           </button>
         </motion.div>
