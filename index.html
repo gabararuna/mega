@@ -49,6 +49,79 @@
 </head>
 <body>
   <div id="root"></div>
+  <article class="guia">
+    <h2>Como o Mega calcula quanto tempo o dinheiro dura</h2>
+    <p>Um prêmio, uma herança ou a venda de uma empresa parece dinheiro para sempre. Se dura ou não, depende de três números: quanto você gasta por mês, quanto o dinheiro rende e quanto a inflação consome. O Mega simula essa conta mês a mês, pelo prazo que você escolher, de 1 a 60 anos.</p>
+
+    <h2>O que acontece em cada mês</h2>
+    <ul>
+      <li><strong>Rendimento:</strong> o saldo do início do mês rende a taxa informada.</li>
+      <li><strong>Gastos:</strong> saem o seu custo de vida e as compras marcadas para aquele mês, como casa, carro ou viagem.</li>
+      <li><strong>Imposto:</strong> a calculadora soma o Imposto de Renda sobre o valor retirado.</li>
+      <li><strong>Saldo final:</strong> o que sobra passa para o mês seguinte e volta a render.</li>
+    </ul>
+    <p>A inflação aparece ao lado, para mostrar quanto do rendimento só repõe o poder de compra. Ela não é descontada do saldo.</p>
+
+    <h2>Imposto de Renda na renda fixa</h2>
+    <p>A alíquota cai conforme o tempo de aplicação. A simulação usa os meses como aproximação:</p>
+    <div class="guia-tabela"><table>
+      <thead><tr><th scope="col">Tempo aplicado</th><th scope="col">Alíquota</th></tr></thead>
+      <tbody>
+        <tr><td>Até 180 dias</td><td>22,5%</td></tr>
+        <tr><td>De 181 a 360 dias</td><td>20%</td></tr>
+        <tr><td>De 361 a 720 dias</td><td>17,5%</td></tr>
+        <tr><td>Mais de 720 dias</td><td>15%</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2>Exemplo: R$ 1 milhão</h2>
+    <p>Com rendimento de 0,8712% ao mês, perto de 11% ao ano, o primeiro mês rende R$ 8.712. Veja como o gasto mensal muda o resultado:</p>
+    <div class="guia-tabela"><table>
+      <thead><tr><th scope="col">Gasto por mês</th><th scope="col">Depois de 30 anos</th></tr></thead>
+      <tbody>
+        <tr><td>R$ 5.000</td><td>R$ 8,27 milhões</td></tr>
+        <tr><td>R$ 8.000</td><td>Acaba no 27º ano</td></tr>
+      </tbody>
+    </table></div>
+    <p>Os R$ 8.000 parecem caber no rendimento de R$ 8.712, mas o imposto da retirada leva a conta para o negativo. O saldo começa a cair devagar, rende cada vez menos e acaba.</p>
+    <p>No primeiro caso, os R$ 8,27 milhões também enganam. Com inflação de 0,4797% ao mês, eles comprariam o que R$ 1,48 milhão compra hoje.</p>
+
+    <h2>Perguntas frequentes</h2>
+    <h3>Quanto posso gastar sem o dinheiro acabar?</h3>
+    <p>Para manter o poder de compra, gaste menos que o rendimento acima da inflação, já com o imposto. No exemplo de R$ 1 milhão, a inflação consome R$ 4.797 dos R$ 8.712 do primeiro mês. Sobram R$ 3.915 para gastos e imposto.</p>
+    <h3>Devo informar o prêmio bruto ou líquido?</h3>
+    <p>Informe o valor que cai na sua conta, depois do imposto sobre o prêmio ou a herança. A calculadora só trata do imposto sobre as retiradas.</p>
+    <h3>Comprar uma casa logo no começo muda muito?</h3>
+    <p>Muda, porque o valor da casa deixa de render por todo o período. Marque a compra no mês 1 e depois no mês 24 e compare as duas projeções.</p>
+    <h3>De onde vêm as taxas?</h3>
+    <p>As taxas atuais de Selic e IPCA vêm do Banco Central. Há também médias de períodos passados, e você pode ajustar tudo.</p>
+
+    <h2>Limites da simulação</h2>
+    <ul>
+      <li>O custo de vida fica igual por todo o período. Na prática ele sobe com a inflação, então o dinheiro dura menos que o mostrado.</li>
+      <li>O imposto é calculado sobre toda a retirada. Na renda fixa real, ele incide só sobre o rendimento. Esse ponto deixa a conta mais cautelosa.</li>
+      <li>As taxas são constantes, e nenhum investimento garante o mesmo rendimento por 30 anos.</li>
+      <li>O Mega não vende apostas nem calcula chances de ganhar. É uma ferramenta de estudo, não uma recomendação de investimento.</li>
+    </ul>
+
+    <h2>Outras calculadoras gratuitas</h2>
+    <ul>
+      <li><a href="https://remunera.gruponumera.com/">Remunera</a>: salário líquido</li>
+      <li><a href="https://habita.gruponumera.com/">Habita</a>: comprar ou alugar</li>
+      <li><a href="https://mobi.gruponumera.com/">Mobi</a>: custo do transporte</li>
+      <li><a href="https://esticaferias.gruponumera.com/">Estica Férias</a>: melhores datas para tirar férias</li>
+    </ul>
+  </article>
+  <footer class="guia-rodape">
+    <div>
+      <span>Mega, por Numera</span>
+      <nav aria-label="Rodapé">
+        <a href="https://gruponumera.com/">gruponumera.com</a>
+        <a href="https://gruponumera.com/privacidade">Privacidade</a>
+        <a href="https://gruponumera.com/contato">Contato</a>
+      </nav>
+    </div>
+  </footer>
   <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>
