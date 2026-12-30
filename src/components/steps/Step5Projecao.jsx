@@ -295,76 +295,169 @@ function PatrimonioChart({ rows, semMeses, taxaInflacao }) {
   );
 }
 
+function formatIRRate(rate) {
+  const pct = Number(rate) * 100;
+  if (isNaN(pct)) return '';
+  return `${Number(pct.toFixed(2)).toString().replace('.', ',')}%`;
+}
+
+const COLUNAS_METODOLOGIA = [
+  {
+    titulo: 'Saldo Inicial',
+    desc: 'Valor investido no começo do mês, antes do rendimento e das saídas.',
+  },
+  {
+    titulo: 'Rendimento Bruto',
+    desc: 'Quanto o saldo inicial rendeu naquele mês pela taxa informada.',
+  },
+  {
+    titulo: 'Reposição da Inflação',
+    desc: 'Parcela do rendimento necessária apenas para manter o poder de compra. É informativa e não é descontada do saldo.',
+  },
+  {
+    titulo: 'Rendimento Real',
+    desc: 'Diferença entre o rendimento bruto e a reposição da inflação (ganho acima da inflação, apenas informativo).',
+  },
+  {
+    titulo: 'Custo Mensal',
+    desc: 'Valor retirado todo mês para cobrir o seu padrão de vida.',
+  },
+  {
+    titulo: 'Aquisições',
+    desc: 'Compras pontuais agendadas para aquele mês (imóvel, carro, viagem etc.).',
+  },
+  {
+    titulo: 'Imposto sobre Saques',
+    desc: 'IR calculado sobre o total retirado no mês (custo mensal + aquisições), pela tabela regressiva (22,5% → 15%) ou alíquota fixa escolhida. Por isso ele sobe nos meses com aquisições e acompanha o custo mensal nos demais.',
+  },
+  {
+    titulo: 'Patrimônio Final',
+    desc: 'Saldo que sobra no fim do mês (Saldo Inicial + Rendimento Bruto − Custo Mensal − Aquisições − Imposto sobre Saques) e vira o saldo inicial do mês seguinte.',
+  },
+];
+
 // ─── Tabela mensal com rolagem vertical ──────────────────────────────────────
 function TabelaMensal({ yearSummaries, rowsByYear }) {
   return (
     <div>
-      <p className="label-ui text-fg-3 mb-3">Detalhamento Mensal</p>
+      <div className="mb-3">
+        <p className="label-ui text-fg-3">Detalhamento Mensal</p>
+        <p className="text-xs text-fg-3 font-light mt-1">
+          O imposto incide sobre as saídas do mês (custo mensal + aquisições). Veja a explicação de cada coluna logo abaixo.
+        </p>
+      </div>
       <div className="glass-2 rounded-card overflow-hidden">
         <div className="overflow-x-auto">
           <div className="max-h-[520px] overflow-y-auto">
             <table className="w-full text-left border-collapse whitespace-nowrap">
-              <thead className="sticky top-0 z-10 bg-raised/95 backdrop-blur-md border-b border-fg/10">
-                <tr className="text-fg-3 text-[11px] uppercase tracking-[0.08em]">
+              <thead className="sticky top-0 z-10 bg-raised/95 backdrop-blur-md">
+                <tr className="text-[10px] font-medium uppercase tracking-[0.12em] text-fg-3">
+                  <th colSpan={3} className="pt-2.5 pb-1 px-3 border-b border-fg/6" aria-hidden="true" />
+                  <th colSpan={3} className="pt-2.5 pb-1 px-3 text-center border-b border-fg/6 border-l border-fg/8">
+                    Rendimento
+                  </th>
+                  <th colSpan={3} className="pt-2.5 pb-1 px-3 text-center border-b border-fg/6 border-l border-fg/8">
+                    Saídas do mês
+                  </th>
+                  <th colSpan={1} className="pt-2.5 pb-1 px-3 border-b border-fg/6 border-l border-fg/8" aria-hidden="true" />
+                </tr>
+                <tr className="text-fg-3 text-[11px] uppercase tracking-[0.08em] border-b border-fg/10">
                   <th className="py-3 px-3 font-medium">Ano</th>
                   <th className="py-3 px-3 font-medium">Mês</th>
-                  <th className="py-3 px-3 font-medium text-right">Saldo Investido</th>
-                  <th className="py-3 px-3 font-medium text-right">Rendimento Bruto</th>
-                  <th className="py-3 px-3 font-medium text-right">Imposto</th>
-                  <th className="py-3 px-3 font-medium text-right">Reposição da Inflação</th>
-                  <th className="py-3 px-3 font-medium text-right">Rendimento Real</th>
-                  <th className="py-3 px-3 font-medium text-right">Custo Mensal</th>
+                  <th className="py-3 px-3 font-medium text-right">Saldo Inicial</th>
+                  <th className="py-3 px-3 font-medium text-right border-l border-fg/8">Rendimento Bruto</th>
+                  <th
+                    className="py-3 px-3 font-medium text-right"
+                    title="Parcela do rendimento que apenas repõe a inflação (informativo, não descontado do saldo)"
+                  >
+                    Reposição da Inflação
+                  </th>
+                  <th
+                    className="py-3 px-3 font-medium text-right"
+                    title="Rendimento bruto menos reposição da inflação (informativo)"
+                  >
+                    Rendimento Real
+                  </th>
+                  <th className="py-3 px-3 font-medium text-right border-l border-fg/8">Custo Mensal</th>
                   <th className="py-3 px-3 font-medium text-right">Aquisições</th>
-                  <th className="py-3 px-3 font-medium text-right">Patrimônio Total</th>
+                  <th
+                    className="py-3 px-3 font-medium text-right"
+                    title="Imposto de Renda aplicado sobre o total retirado no mês (custo mensal + aquisições)"
+                  >
+                    Imposto sobre Saques
+                  </th>
+                  <th className="py-3 px-3 font-medium text-right border-l border-fg/8">Patrimônio Final</th>
                 </tr>
               </thead>
               <tbody className="text-sm text-fg-2">
                 {yearSummaries.map((summary) => {
                   const meses = rowsByYear[summary.ano] || [];
-                  return meses.map((r, i) => (
-                    <tr
-                      key={`${summary.ano}-${r.mes}`}
-                      className="border-b border-fg/6 hover:bg-sunken/55 transition-[background-color] duration-150 ease-numera"
-                    >
-                      {i === 0 ? (
-                        <td
-                          className="py-2.5 px-3 text-xs font-semibold text-fg num align-top pt-3"
-                          rowSpan={meses.length}
-                        >
-                          {summary.ano}
-                        </td>
-                      ) : null}
-                      <td className="py-2.5 px-3 text-fg-3 text-xs num">{r.mes}</td>
-                      <td className="py-2.5 px-3 text-right text-fg num">
-                        {formatBRL(r.saldoInvestimentos)}
-                      </td>
-                      <td className="py-2.5 px-3 text-right text-positive-fg num">
-                        +{formatBRL(r.rendimentoBruto)}
-                      </td>
-                      <td className="py-2.5 px-3 text-right text-negative-fg num">
-                        −{formatBRL(r.imposto)}
-                      </td>
-                      <td className="py-2.5 px-3 text-right text-fg-3 num">
-                        {formatBRL(r.reposicaoInflacao)}
-                      </td>
-                      <td className="py-2.5 px-3 text-right text-fg-2 num">
-                        {formatBRL(r.rendimentoLiquido)}
-                      </td>
-                      <td className="py-2.5 px-3 text-right text-negative-fg num">
-                        −{formatBRL(r.custoMensal)}
-                      </td>
-                      <td
-                        className={`py-2.5 px-3 text-right num ${
-                          r.compras > 0 ? 'text-negative-fg' : 'text-fg-4'
-                        }`}
+                  return meses.map((r, i) => {
+                    const ganhoRealNeg = Math.round(r.rendimentoLiquido) < 0;
+                    const totalRetirado = r.custoMensal + r.compras;
+                    const aliq = formatIRRate(r.taxaIR);
+                    const comprasTitle =
+                      r.comprasDetalhes?.length > 0
+                        ? r.comprasDetalhes.map((c) => `${c.nome}: ${formatBRL(c.valor)}`).join(' · ')
+                        : undefined;
+                    const irTitle = `${aliq} sobre ${formatBRL(totalRetirado)} retirados (${
+                      r.compras > 0 ? 'custo mensal + aquisições' : 'custo mensal'
+                    })`;
+
+                    return (
+                      <tr
+                        key={`${summary.ano}-${r.mes}`}
+                        className="border-b border-fg/6 hover:bg-sunken/55 transition-[background-color] duration-150 ease-numera"
                       >
-                        {r.compras > 0 ? `−${formatBRL(r.compras)}` : '-'}
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-semibold text-positive-fg num">
-                        {formatBRL(r.patrimonioTotal)}
-                      </td>
-                    </tr>
-                  ));
+                        {i === 0 ? (
+                          <td
+                            className="py-2.5 px-3 text-xs font-semibold text-fg num align-top pt-3"
+                            rowSpan={meses.length}
+                          >
+                            {summary.ano}
+                          </td>
+                        ) : null}
+                        <td className="py-2.5 px-3 text-fg-3 text-xs num">{r.mes}</td>
+                        <td className="py-2.5 px-3 text-right text-fg num">
+                          {formatBRL(r.saldoInvestimentos)}
+                        </td>
+                        <td className="py-2.5 px-3 text-right border-l border-fg/6 text-positive-fg num">
+                          +{formatBRL(r.rendimentoBruto)}
+                        </td>
+                        <td className="py-2.5 px-3 text-right text-fg-3 num">
+                          {formatBRL(r.reposicaoInflacao)}
+                        </td>
+                        <td
+                          className={`py-2.5 px-3 text-right num ${
+                            ganhoRealNeg ? 'text-negative-fg' : 'text-fg-2'
+                          }`}
+                        >
+                          {ganhoRealNeg ? `−${formatBRL(r.rendimentoLiquido)}` : formatBRL(r.rendimentoLiquido)}
+                        </td>
+                        <td className="py-2.5 px-3 text-right border-l border-fg/6 text-negative-fg num">
+                          −{formatBRL(r.custoMensal)}
+                        </td>
+                        <td
+                          title={comprasTitle}
+                          className={`py-2.5 px-3 text-right num ${
+                            r.compras > 0 ? 'text-negative-fg' : 'text-fg-4'
+                          }`}
+                        >
+                          {r.compras > 0 ? `−${formatBRL(r.compras)}` : '-'}
+                        </td>
+                        <td
+                          title={irTitle}
+                          className="py-2.5 px-3 text-right text-negative-fg num"
+                        >
+                          <span>−{formatBRL(r.imposto)}</span>
+                          <span className="ml-1.5 text-[11px] text-fg-3 font-light">{aliq}</span>
+                        </td>
+                        <td className="py-2.5 px-3 text-right border-l border-fg/6 font-semibold text-positive-fg num">
+                          {formatBRL(r.patrimonioTotal)}
+                        </td>
+                      </tr>
+                    );
+                  });
                 })}
               </tbody>
             </table>
@@ -538,15 +631,19 @@ export default function Step5Projecao({ data, onBack, onReset }) {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.44, delay: 0.28, ease: NUMERA_EASE }}
-          className="glass-1 rounded-card p-4 mb-7"
+          className="glass-1 rounded-card p-5 mb-7"
         >
-          <p className="text-xs text-fg-2 font-light leading-relaxed">
-            <span className="text-fg font-medium">Metodologia:</span> O prêmio integral é aplicado
-            em investimentos desde o mês 1. A cada mês, o rendimento bruto acumula integralmente; o
-            custo mensal e as compras saem diretamente dos investimentos com IR pela tabela regressiva
-            brasileira (22,5% → 15% conforme tempo de aplicação). A reposição da inflação é
-            informativa: representa a parcela do rendimento necessária para manter o poder de compra,
-            mas não é deduzida do saldo. O gráfico exibe valores deflacionados (poder de compra em R$ de hoje).
+          <p className="label-ui text-fg-3 mb-3">Metodologia de cada coluna</p>
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-xs">
+            {COLUNAS_METODOLOGIA.map((item) => (
+              <div key={item.titulo}>
+                <dt className="text-fg font-medium mb-0.5">{item.titulo}</dt>
+                <dd className="text-fg-2 font-light leading-relaxed">{item.desc}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-4 pt-3 border-t border-fg/8 text-xs text-fg-3 font-light leading-relaxed">
+            O prêmio integral começa investido no mês 1. O gráfico acima exibe valores deflacionados (poder de compra em R$ de hoje).
           </p>
         </motion.div>
 

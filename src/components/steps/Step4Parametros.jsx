@@ -326,9 +326,10 @@ export default function Step4Parametros({ data, onNext, onBack }) {
         >
           <Info size={16} className="shrink-0 mt-0.5 text-info-fg" aria-hidden="true" />
           <p className="text-xs text-fg-2 font-light leading-relaxed">
-            O rendimento líquido real é o que sobra após descontar o IR e a reposição
-            da inflação. É ele que faz o seu patrimônio crescer em termos reais ao
-            longo dos anos.
+            O IR incide sobre os valores retirados mês a mês (custo de vida e
+            aquisições), seguindo a tabela regressiva ou a alíquota fixa
+            escolhida. Já a inflação mostra quanto do rendimento apenas repõe o
+            poder de compra.
           </p>
         </motion.div>
 
