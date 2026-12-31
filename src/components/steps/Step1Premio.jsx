@@ -4,8 +4,8 @@ import { ArrowRight, ArrowLeft, Info } from 'lucide-react';
 import { NUMERA_EASE } from '../../constants/motion';
 
 const QUICK_VALUES = [
-  { label: 'R$ 10M', value: 15_000_000 },
-  { label: 'R$ 20M', value: 35_000_000 },
+  { label: 'R$ 10M', value: 10_000_000 },
+  { label: 'R$ 20M', value: 20_000_000 },
   { label: 'R$ 45M', value: 45_000_000 },
   { label: 'R$ 65M', value: 65_000_000 },
   { label: 'R$ 95M', value: 95_000_000 },
